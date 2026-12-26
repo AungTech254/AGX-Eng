@@ -1,0 +1,33 @@
+{
+  "name": "AGX English- Myanmar Dictionary",
+  "short_name": "AGX Dictionary",
+  "description": "Offline English-Myanmar Bilingual Dictionary with British English (en-GB) voice pronunciation, bookmarks, and customizable settings.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#1d4ed8",
+  "lang": "en",
+  "categories": ["education", "books", "reference"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

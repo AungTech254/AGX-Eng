@@ -1,0 +1,2964 @@
+/* ==========================================================================
+   AGX English- Myanmar Dictionary — Core Application Logic
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    SAVED: 'agx_dict_saved_v1',
+    HISTORY: 'agx_dict_history_v1',
+    SETTINGS: 'agx_dict_settings_v1',
+    NOTES: 'agx_dict_notes_v1'
+  };
+
+  const DEFAULT_SETTINGS = {
+    theme: 'light',
+    fontSize: 'medium',
+    displayMode: 'both',      // both | my-first | en-only | my-only
+    voiceAccent: 'uk',        // uk | us
+    voiceGender: 'female',    // female | male
+    voiceURI: '',             // optional browser voice override
+    speechRate: 0.85,
+    speechPitch: 1.0,
+    autoSpeak: false,
+    showCrossRef: true,
+    onlineFallback: true
+  };
+
+  const POS_MYANMAR = {
+    n: 'နာမ်',
+    v: 'ကြိယာ',
+    vb: 'ကြိယာ',
+    adj: 'နာမဝိသေသန',
+    adv: 'ကြိယာဝိသေသန',
+    prep: 'ဝိဘတ်',
+    conj: 'သမ္ဗန္ဓ',
+    pron: 'နာမ်စား',
+    det: 'သတ်မှတ်စကားလုံး',
+    aux: 'အကူကြိယာ',
+    interj: 'အာမေဍိတ်',
+    abbr: 'အတိုကောက်',
+    prefix: 'ရှေ့ဆက်',
+    suffix: 'နောက်ဆက်',
+    pl: 'အများကိန်း'
+  };
+
+  const FEATURED_WORDS = [
+    'accent', 'adjective', 'adverb', 'bilingualism', 'clause',
+    'collocation', 'communicative competence', 'fluency', 'grammar',
+    'idiom', 'intonation', 'metaphor', 'morphology', 'phoneme',
+    'pragmatics', 'pronunciation', 'semantics', 'syntax', 'tense', 'vocabulary'
+  ];
+
+  // Complete 8 Parts of Speech (ဝါစင်္ဂ ၈ မျိုး) with Definitions & Grammatical Functions
+  const EIGHT_PARTS_OF_SPEECH = [
+    {
+      key: 'noun',
+      name: 'Noun',
+      my: 'နာမ်',
+      aliases: ['n', 'noun', 'pl'],
+      defEn: 'A word that names a person, place, thing, quality, or idea (e.g. student, teacher, school, book, freedom).',
+      defMy: 'လူ၊ နေရာ၊ အရာဝတ္ထု၊ အရည်အသွေး သို့မဟုတ် အတွေးအခေါ်တစ်ခုခု၏ အမည်ကို ခေါ်ဝေါ်သော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Subject', roleMy: 'ကတ္တား', desc: 'Acts as the main person or thing performing the action in a sentence. (ဝါကျတွင် အဓိကလုပ်ဆောင်သူ ကတ္တားအဖြစ် တာဝန်ထမ်းဆောင်သည်)', ex: 'A student studies every day.' },
+        { role: 'Object', roleMy: 'ကံပုဒ်', desc: 'Receives the action of a transitive verb. (ကြိယာ၏ ပြုလုပ်မှုကို ခံရသော ကံပုဒ်အဖြစ် အသုံးပြုသည်)', ex: 'The teacher praised the student.' },
+        { role: 'Complement', roleMy: 'ဖြည့်စွက်ပုဒ်', desc: 'Identifies or describes the subject after linking verbs (am, is, are, become). (linking verb နောက်တွင် ကတ္တားကို ရှင်းပြပေးသည်)', ex: 'I am a student.' },
+        { role: 'Object of Preposition', roleMy: 'ဝိဘတ်နောက်လိုက်', desc: 'Follows a preposition such as in, on, for, with, to. (ဝိဘတ်စကားလုံးများ၏ နောက်တွင် လိုက်ပါအသုံးပြုသည်)', ex: 'This book is for the student.' }
+      ]
+    },
+    {
+      key: 'pronoun',
+      name: 'Pronoun',
+      my: 'နာမ်စား',
+      aliases: ['pron', 'pronoun'],
+      defEn: 'A word used in place of a noun to avoid repeating it (e.g. I, you, he, she, it, we, they, who, this).',
+      defMy: 'နာမ်စကားလုံးကို ထပ်ခါတလဲလဲ မသုံးရန် နာမ်အစား အစားထိုးအသုံးပြုသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Subject Pronoun', roleMy: 'ကတ္တားနာမ်စား', desc: 'Replaces the subject noun (I, he, she, they). (ကတ္တားနေရာတွင် နာမ်အစား သုံးသည်)', ex: 'She goes to school early.' },
+        { role: 'Object Pronoun', roleMy: 'ကံပုဒ်နာမ်စား', desc: 'Replaces the object noun (me, him, her, them). (ကံပုဒ်နေရာတွင် နာမ်အစား သုံးသည်)', ex: 'The teacher helped him.' },
+        { role: 'Possessive & Reflexive', roleMy: 'ပိုင်ဆိုင်မှုနှင့် ပြန်ညွှန်းနာမ်စား', desc: 'Shows ownership or refers back to the subject (mine, myself). (ပိုင်ဆိုင်မှု သို့မဟုတ် ကတ္တားကို ပြန်ညွှန်းသည်)', ex: 'He taught himself English.' }
+      ]
+    },
+    {
+      key: 'verb',
+      name: 'Verb',
+      my: 'ကြိယာ',
+      aliases: ['v', 'vb', 'verb', 'aux'],
+      defEn: 'A word that expresses an action, occurrence, or state of being (e.g. learn, study, speak, write, be).',
+      defMy: 'လုပ်ဆောင်မှု၊ ဖြစ်ပျက်မှု သို့မဟုတ် အခြေအနေတစ်ခုခုကို ဖော်ပြသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Main Action', roleMy: 'အဓိကလုပ်ဆောင်ချက်', desc: 'Tells what the subject does. (ကတ္တားက ဘာလုပ်သည်ကို ဖော်ပြသည်)', ex: 'Students study English every day.' },
+        { role: 'Tense & Time Marker', roleMy: 'ကာလပြ ကြိယာ', desc: 'Changes form to show present, past, or future time. (ပစ္စုပ္ပန်၊ အတိတ်၊ အနာဂတ် ကာလကို ဖော်ပြသည်)', ex: 'She learned new words yesterday.' },
+        { role: 'Linking / Auxiliary', roleMy: 'ဆက်စပ်ကြိယာနှင့် အကူကြိယာ', desc: 'Connects subject to complement or helps form questions/negatives. (မေးခွန်း၊ အငြင်းနှင့် ကတ္တားချိတ်ဆက်ရာတွင် သုံးသည်)', ex: 'They are studying hard.' }
+      ]
+    },
+    {
+      key: 'adjective',
+      name: 'Adjective',
+      my: 'နာမဝိသေသန',
+      aliases: ['adj', 'adjective', 'det'],
+      defEn: 'A word that describes, modifies, or gives more information about a noun or pronoun (e.g. good, clear, bright, tall).',
+      defMy: 'နာမ် သို့မဟုတ် နာမ်စား၏ အရည်အသွေး၊ ပုံသဏ္ဌာန်၊ အရေအတွက်ကို အထူးပြုဖော်ပြသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Attributive Modifier', roleMy: 'နာမ်ရှေ့ အထူးပြု', desc: 'Placed directly before a noun to describe it. (နာမ်၏ ရှေ့တွင်ထား၍ အထူးပြုဖော်ပြသည်)', ex: 'A good student respects teachers.' },
+        { role: 'Predicative Complement', roleMy: 'ကြိယာနောက် အထူးပြု', desc: 'Follows a linking verb (is, seems, feels) to describe the subject. (linking verb နောက်တွင် ကတ္တားကို အထူးပြုသည်)', ex: 'The lesson is clear and useful.' },
+        { role: 'Comparison', roleMy: 'နှိုင်းယှဉ်ဖော်ပြချက်', desc: 'Compares qualities using comparative (-er / more) and superlative (-est / most). (အဆင့်အတန်း နှိုင်းယှဉ်ရာတွင် သုံးသည်)', ex: 'Practice makes your English better.' }
+      ]
+    },
+    {
+      key: 'adverb',
+      name: 'Adverb',
+      my: 'ကြိယာဝိသေသန',
+      aliases: ['adv', 'adverb'],
+      defEn: 'A word that modifies a verb, an adjective, or another adverb — telling how, when, where, or how often (e.g. clearly, always, quickly).',
+      defMy: 'ကြိယာ၊ နာမဝိသေသန သို့မဟုတ် အခြားကြိယာဝိသေသနကို မည်သို့၊ မည်သည့်အချိန်၊ မည်သည့်နေရာ၌ ဖြစ်ကြောင်း အထူးပြုသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Manner (How)', roleMy: 'ပြုမူပုံ အထူးပြု', desc: 'Explains how an action happens. (လုပ်ဆောင်ပုံကို ရှင်းပြသည်)', ex: 'The teacher explains clearly.' },
+        { role: 'Time & Frequency (When)', roleMy: 'အချိန်နှင့် အကြိမ်ရေ', desc: 'Shows when or how often something happens. (အချိန်နှင့် မကြာခဏဖြစ်မှုကို ဖော်ပြသည်)', ex: 'She always reviews her notes.' },
+        { role: 'Degree (How much)', roleMy: 'အတိုင်းအတာ အထူးပြု', desc: 'Strengthens or softens an adjective or adverb. (နာမဝိသေသန၏ အတိုင်းအတာကို မြှင့်/လျှော့ပေးသည်)', ex: 'This dictionary is very helpful.' }
+      ]
+    },
+    {
+      key: 'preposition',
+      name: 'Preposition',
+      my: 'ဝိဘတ်',
+      aliases: ['prep', 'preposition'],
+      defEn: 'A word placed before a noun or pronoun to show place, time, direction, or relationship (e.g. in, on, at, to, for, with).',
+      defMy: 'နာမ် သို့မဟုတ် နာမ်စားရှေ့တွင်ထား၍ နေရာ၊ အချိန်၊ ဦးတည်ရာနှင့် ဆက်နွှယ်မှုကို ဖော်ပြသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Place & Position', roleMy: 'နေရာပြ ဝိဘတ်', desc: 'Shows where something is located (in, on, under, at). (တည်နေရာကို ညွှန်ပြသည်)', ex: 'The book is on the desk.' },
+        { role: 'Time & Direction', roleMy: 'အချိန်နှင့် ဦးတည်ရာပြ', desc: 'Indicates when or toward where movement occurs (at, before, to, into). (အချိန်နှင့် သွားရာလမ်းကြောင်းကို ပြသည်)', ex: 'A student goes to school at nine.' }
+      ]
+    },
+    {
+      key: 'conjunction',
+      name: 'Conjunction',
+      my: 'သမ္ဗန္ဓ',
+      aliases: ['conj', 'conjunction'],
+      defEn: 'A word that joins words, phrases, or clauses together (e.g. and, but, or, because, although, if).',
+      defMy: 'စကားလုံးများ၊ စကားစုများ သို့မဟုတ် ဝါကျကဏ္ဍများကို တစ်ခုနှင့်တစ်ခု ချိတ်ဆက်ပေးသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Coordinating Link', roleMy: 'အဆင့်တူ ချိတ်ဆက်ခြင်း', desc: 'Connects equal words or independent clauses (and, but, or, so). (အဆင့်တူ စကားလုံး/ဝါကျများကို ဆက်သည်)', ex: 'Read carefully and practise daily.' },
+        { role: 'Subordinating Link', roleMy: 'အကြောင်းအကျိုး ချိတ်ဆက်ခြင်း', desc: 'Links a dependent clause to show reason, condition, or contrast (because, if, although). (အကြောင်းရင်း၊ အခြေအနေတို့ကို ချိတ်ဆက်သည်)', ex: 'She succeeded because she studied hard.' }
+      ]
+    },
+    {
+      key: 'interjection',
+      name: 'Interjection',
+      my: 'အာမေဍိတ်',
+      aliases: ['interj', 'interjection'],
+      defEn: 'A short word or exclamation used to express sudden emotion, greeting, or reaction (e.g. Hello!, Oh!, Wow!, Bravo!).',
+      defMy: 'ရုတ်တရက် ခံစားချက်၊ အံ့ဩမှု၊ ဝမ်းသာမှု သို့မဟုတ် နှုတ်ဆက်မှုကို ဖော်ပြသော စကားလုံးဖြစ်သည်။',
+      functions: [
+        { role: 'Emotion & Reaction', roleMy: 'ခံစားချက်ဖော်ပြခြင်း', desc: 'Expresses surprise, joy, or feeling independently of grammar. (အံ့ဩမှု၊ ဝမ်းသာမှု စသည့် ခံစားချက်ကို ချက်ချင်းဖော်ပြသည်)', ex: 'Wow! Your pronunciation is very clear.' },
+        { role: 'Greeting & Attention', roleMy: 'နှုတ်ဆက်ခြင်း', desc: 'Opens a conversation politely or gets attention. (စကားစတင်နှုတ်ဆက်ရာတွင် အသုံးပြုသည်)', ex: 'Hello! Welcome to class.' }
+      ]
+    }
+  ];
+
+  function detectEntryPosKeys(entry) {
+    const found = new Set();
+    const sources = [];
+    if (entry.pos) sources.push(entry.pos);
+    if (Array.isArray(entry.allPos)) sources.push(...entry.allPos);
+    const joined = sources.join(' ').toLowerCase();
+    const tokens = joined.split(/[^a-z]+/).filter(Boolean);
+    EIGHT_PARTS_OF_SPEECH.forEach((p) => {
+      if (tokens.some((t) => p.aliases.includes(t))) {
+        found.add(p.key);
+      }
+    });
+    if (found.size === 0) found.add('noun');
+    return Array.from(found);
+  }
+
+  // Curated Simple / Basic Example Sentences (Advanced examples removed per user request)
+  const CURATED_EXAMPLES = {
+    student: [
+      'I am a student.',
+      'A student goes to school every day.',
+      'A student studies different subjects.',
+      'A good student respects teachers.',
+      'Students should study hard to achieve their goals.'
+    ],
+    teacher: [
+      'She is a kind teacher.',
+      'Our teacher explains every lesson clearly.',
+      'A good teacher helps students understand difficult topics.',
+      'The teacher wrote new words on the board.',
+      'Students listen carefully to their teacher.'
+    ],
+    hello: [
+      'Hello! How are you today?',
+      'She smiled and said hello to everyone.',
+      'Hello, my name is Aung.',
+      'He waved hello from across the street.',
+      'Say hello to your family for me.'
+    ],
+    book: [
+      'I am reading an interesting book.',
+      'This book is very useful for beginners.',
+      'She borrowed three books from the library.',
+      'Please open your book to page ten.',
+      'He loves reading English story books.'
+    ],
+    school: [
+      'I walk to school every morning.',
+      'My school starts at nine o’clock.',
+      'Children learn many subjects at school.',
+      'She made many good friends at school.',
+      'School is closed on weekends.'
+    ],
+    learn: [
+      'I want to learn English.',
+      'We learn new words every day.',
+      'Children learn quickly through practice.',
+      'It is fun to learn with friends.',
+      'She is learning how to speak clearly.'
+    ],
+    study: [
+      'I study English for one hour every day.',
+      'They study together in the library.',
+      'She studies hard for her final exams.',
+      'We need a quiet place to study.',
+      'He plans to study abroad next year.'
+    ],
+    friend: [
+      'He is my best friend.',
+      'A true friend always helps you.',
+      'I met my old friend at the café.',
+      'She has many kind friends.',
+      'Good friends listen to each other.'
+    ],
+    language: [
+      'English is an international language.',
+      'Learning a new language takes time and patience.',
+      'She can speak three languages fluently.',
+      'Body language is also important in communication.',
+      'Practice helps improve your language skills.'
+    ],
+    grammar: [
+      'English grammar is easier with examples.',
+      'Good grammar makes your writing clear.',
+      'We practise grammar rules in class.',
+      'Check your grammar before submitting your essay.',
+      'She has a strong understanding of basic grammar.'
+    ],
+    fluency: [
+      'Daily speaking practice builds fluency.',
+      'Her English fluency has improved a lot.',
+      'Reading aloud helps develop reading fluency.',
+      'Confidence is closely linked to fluency.',
+      'He speaks with natural fluency and clarity.'
+    ],
+    pronunciation: [
+      'Clear pronunciation helps people understand you.',
+      'Listen carefully to the British pronunciation.',
+      'Practising every day improves your pronunciation.',
+      'Some English words have tricky pronunciation.',
+      'He has very clear and accurate pronunciation.'
+    ],
+    vocabulary: [
+      'Reading books increases your vocabulary.',
+      'Write down new vocabulary in a notebook.',
+      'She has a rich English vocabulary.',
+      'Review your saved vocabulary every evening.',
+      'Using new words in sentences helps remember vocabulary.'
+    ]
+  };
+
+  function getBasicExamplesForEntry(entry) {
+    const word = (entry.word || '').trim();
+    const low = word.toLowerCase();
+    if (!word) return [];
+
+    if (CURATED_EXAMPLES[low]) {
+      return [...CURATED_EXAMPLES[low]];
+    }
+
+    const extracted = Array.isArray(entry.examples) ? entry.examples.filter(Boolean) : [];
+    const pos = (entry.pos || '').toLowerCase();
+    const cap = word.charAt(0).toUpperCase() + word.slice(1);
+    const article = /^[aeiou]/i.test(word) ? 'an' : 'a';
+    const isSingle = /^[a-zA-Z'-]+$/.test(word);
+
+    const basic = [];
+    if (pos.startsWith('v')) {
+      basic.push(
+        `We often ${low} in daily life.`,
+        `She tries to ${low} every day.`,
+        `It is helpful to learn how to ${low} properly.`,
+        `They decided to ${low} together.`
+      );
+    } else if (pos.startsWith('adj')) {
+      basic.push(
+        `This is a very ${low} example.`,
+        `The lesson was ${low} and easy to follow.`,
+        `Everyone noticed how ${low} the result was.`,
+        `It is important to stay ${low} in daily life.`
+      );
+    } else if (pos.startsWith('adv')) {
+      basic.push(
+        `She spoke ${low} during the presentation.`,
+        `Please read the instructions ${low}.`,
+        `He completed the task ${low}.`,
+        `They worked ${low} to finish on time.`
+      );
+    } else if (isSingle) {
+      basic.push(
+        `This is ${article} ${low}.`,
+        `We learned about "${low}" in class today.`,
+        `Understanding "${low}" is very useful for learners.`,
+        `Can you give an example using "${low}"?`
+      );
+    } else {
+      basic.push(
+        `We studied "${word}" in our English lesson today.`,
+        `"${cap}" is an important term to understand clearly.`,
+        `Teachers often explain "${word}" using simple examples.`
+      );
+    }
+
+    extracted.slice(0, 2).reverse().forEach((ex) => {
+      if (ex.length <= 100 && !basic.includes(ex)) basic.unshift(ex);
+    });
+
+    return basic.slice(0, 5);
+  }
+
+  function pluralizeNoun(w) {
+    const low = w.toLowerCase();
+    if (/(s|x|z|ch|sh)$/.test(low)) return w + 'es';
+    if (/[^aeiou]y$/.test(low)) return w.slice(0, -1) + 'ies';
+    return w + 's';
+  }
+
+  function buildExpandedWordFunctions(entry, primaryPosKey) {
+    const rawWord = (entry.word || '').trim();
+    const w = rawWord.toLowerCase();
+    const W = rawWord.charAt(0).toUpperCase() + rawWord.slice(1);
+    const art = /^[aeiou]/i.test(w) ? 'an' : 'a';
+    const pl = pluralizeNoun(w);
+    const isSingle = /^[a-zA-Z'-]+$/.test(w);
+
+    const curatedExtra = {
+      student: {
+        forms: ['student (singular)', 'students (plural)', "student's (possessive)", 'study (verb/noun)', 'studious (adj)'],
+        collocations: ['good student', 'university student', 'high school student', 'exchange student', 'fellow student', 'student life', 'student ID'],
+        synonyms: ['learner', 'pupil', 'scholar', 'undergraduate', 'trainee']
+      },
+      teacher: {
+        forms: ['teacher (singular)', 'teachers (plural)', "teacher's (possessive)", 'teach (verb)', 'teaching (noun)'],
+        collocations: ['English teacher', 'school teacher', 'head teacher', 'kind teacher', 'experienced teacher', 'teacher training'],
+        synonyms: ['instructor', 'educator', 'tutor', 'mentor', 'lecturer']
+      },
+      book: {
+        forms: ['book (singular)', 'books (plural)', 'book (verb)', 'booked (past)', 'booking (noun)'],
+        collocations: ['textbook', 'story book', 'reference book', 'read a book', 'borrow a book', 'open a book'],
+        synonyms: ['volume', 'publication', 'manual', 'text', 'handbook']
+      },
+      school: {
+        forms: ['school (singular)', 'schools (plural)', 'schooling (noun)'],
+        collocations: ['primary school', 'high school', 'go to school', 'at school', 'school uniform', 'school subject'],
+        synonyms: ['academy', 'institution', 'college', 'educational centre']
+      }
+    };
+
+    const extra = curatedExtra[w] || {};
+    const synonyms = Array.from(new Set([...(entry.synonyms || []), ...(extra.synonyms || [])])).slice(0, 6);
+    const antonyms = Array.from(new Set(entry.antonyms || [])).slice(0, 4);
+    const collocations = extra.collocations || [];
+
+    if (primaryPosKey === 'verb') {
+      const forms = extra.forms || (isSingle ? [`${w} (base)`, `${w}s / ${w}es (3rd person)`, `${w}ed (past)`, `${w}ing (continuous)`] : [`${rawWord} (verb phrase)`]);
+      return {
+        overviewEn: `"${W}" functions as a Verb — it expresses an action, process, or state and forms the core predicate of a clause. Every complete English sentence needs a verb to show what happens and when it happens.`,
+        overviewMy: `"${W}" သည် ကြိယာ (Verb) အဖြစ် လုပ်ဆောင်ပြီး ဝါကျတစ်ကြောင်း၏ အဓိကလုပ်ဆောင်ချက်၊ ဖြစ်စဉ် သို့မဟုတ် အခြေအနေကို ဖော်ပြပေးသည်။ ကာလ (Present / Past / Future) အလိုက် ပုံစံပြောင်းလဲအသုံးပြုနိုင်သည်။`,
+        forms,
+        collocations,
+        synonyms,
+        antonyms,
+        roles: [
+          {
+            role: '1. Main Action Verb',
+            roleMy: 'အဓိကလုပ်ဆောင်ချက် ကြိယာ',
+            pattern: 'Subject + Verb (+ Object)',
+            descEn: `Shows the primary action performed by the subject in the present or habitual time.`,
+            descMy: `ကတ္တားက ပြုလုပ်သော အဓိကလုပ်ဆောင်ချက်ကို ဝါကျ၏ အလယ်တွင် ဖော်ပြသည်။`,
+            ex: `Students ${w} carefully every day.`
+          },
+          {
+            role: '2. With Auxiliary & Modal Verbs',
+            roleMy: 'အကူကြိယာနှင့် တွဲဖက်အသုံးပြုပုံ',
+            pattern: 'can / should / will + Verb',
+            descEn: `Follows modal verbs (can, should, must, will) in its base form to express ability, advice, or future plans.`,
+            descMy: `can, should, must, will စသည့် Modal verb များနောက်တွင် မူလပုံစံအတိုင်း လိုက်၍ စွမ်းရည်၊ အကြံပြုချက်နှင့် အနာဂတ်အစီအစဉ်ကို ပြသည်။`,
+            ex: `Every learner should ${w} with patience and focus.`
+          },
+          {
+            role: '3. Infinitive Purpose Form',
+            roleMy: 'ရည်ရွယ်ချက်ပြ Infinitive ပုံစံ',
+            pattern: 'want / try / need + to + Verb',
+            descEn: `Used after "to" to state a goal, intention, or purpose in a sentence.`,
+            descMy: `"to" ၏ နောက်တွင် ထား၍ ရည်ရွယ်ချက် သို့မဟုတ် လိုအပ်ချက်ကို ဖော်ပြသည်။`,
+            ex: `She works hard to ${w} more effectively.`
+          },
+          {
+            role: '4. Question & Negative Structure',
+            roleMy: 'မေးခွန်းနှင့် အငြင်းဝါကျ ဖွဲ့စည်းပုံ',
+            pattern: 'Do / Does / Did + Subject + Verb?',
+            descEn: `Combines with do / does / did to ask questions or form negative statements cleanly.`,
+            descMy: `မေးခွန်းမေးရာနှင့် အငြင်းဝါကျရေးရာတွင် do / does / did တို့နှင့် တွဲဖက်၍ မူလပုံစံဖြင့် အသုံးပြုသည်။`,
+            ex: `How often do you ${w} in class?`
+          }
+        ]
+      };
+    }
+
+    if (primaryPosKey === 'adjective') {
+      const forms = extra.forms || (isSingle ? [`${w} (positive)`, `more ${w} / ${w}er (comparative)`, `most ${w} / ${w}est (superlative)`] : [`${rawWord} (adjective)`]);
+      return {
+        overviewEn: `"${W}" functions as an Adjective — it describes, qualifies, or gives specific detail about a noun or pronoun so the listener gets a clearer picture.`,
+        overviewMy: `"${W}" သည် နာမဝိသေသန (Adjective) အဖြစ် လုပ်ဆောင်ပြီး နာမ် သို့မဟုတ် နာမ်စား၏ အရည်အသွေး၊ လက္ခဏာနှင့် အခြေအနေကို ပိုမိုတိကျရှင်းလင်းအောင် အထူးပြုဖော်ပြပေးသည်။`,
+        forms,
+        collocations,
+        synonyms,
+        antonyms,
+        roles: [
+          {
+            role: '1. Before a Noun (Attributive)',
+            roleMy: 'နာမ်ရှေ့မှ အထူးပြုပုံ',
+            pattern: 'a / the + Adjective + Noun',
+            descEn: `Placed directly before a noun to define its quality, type, or characteristic.`,
+            descMy: `နာမ်၏ ရှေ့တည့်တည့်တွင် ထား၍ ထိုနာမ်၏ အရည်အသွေးကို အထူးပြုဖော်ပြသည်။`,
+            ex: `This is ${art} ${w} example for learners.`
+          },
+          {
+            role: '2. After Linking Verbs (Predicative)',
+            roleMy: 'Linking Verb နောက်မှ အထူးပြုပုံ',
+            pattern: 'Subject + is / seems / becomes + Adjective',
+            descEn: `Follows verbs like be, seem, look, feel, or become to describe the subject directly.`,
+            descMy: `be, seem, look, feel, become စသည့် ကြိယာများနောက်တွင် ကတ္တား၏ အခြေအနေကို ရှင်းပြသည်။`,
+            ex: `The explanation is very ${w} and easy to remember.`
+          },
+          {
+            role: '3. With Degree Adverbs',
+            roleMy: 'အတိုင်းအတာပြ ကြိယာဝိသေသနနှင့် တွဲသုံးပုံ',
+            pattern: 'very / quite / extremely + Adjective',
+            descEn: `Strengthened or softened by adverbs such as very, quite, really, or extremely.`,
+            descMy: `very, quite, really စသည့် စကားလုံးများနှင့် တွဲ၍ အတိုင်းအတာ အနည်းအများကို ဖော်ပြသည်။`,
+            ex: `Her progress has been really ${w} this term.`
+          },
+          {
+            role: '4. Comparison Function',
+            roleMy: 'နှိုင်းယှဉ်ဖော်ပြပုံ',
+            pattern: 'more / most + Adjective',
+            descEn: `Used to compare two or more people, things, or ideas in English sentences.`,
+            descMy: `အရာဝတ္ထု သို့မဟုတ် အရည်အသွေး နှစ်ခုနှင့်အထက်ကို နှိုင်းယှဉ်ရာတွင် အသုံးပြုသည်။`,
+            ex: `This method is more ${w} than the previous one.`
+          }
+        ]
+      };
+    }
+
+    if (primaryPosKey === 'adverb') {
+      return {
+        overviewEn: `"${W}" functions as an Adverb — it modifies a verb, an adjective, or another adverb by explaining how, when, where, or to what degree something happens.`,
+        overviewMy: `"${W}" သည် ကြိယာဝိသေသန (Adverb) အဖြစ် လုပ်ဆောင်ပြီး ကြိယာ၊ နာမဝိသေသန သို့မဟုတ် အခြားကြိယာဝိသေသနကို မည်သို့၊ မည်သည့်အချိန်၊ မည်မျှအတိုင်းအတာဖြင့် ဖြစ်ပွားကြောင်း အကျယ်ရှင်းပြပေးသည်။`,
+        forms: [`${rawWord} (adverb)`],
+        collocations,
+        synonyms,
+        antonyms,
+        roles: [
+          {
+            role: '1. Modifying a Verb',
+            roleMy: 'ကြိယာကို အထူးပြုပုံ',
+            pattern: 'Subject + Verb + Adverb',
+            descEn: `Describes the manner, timing, or frequency of the action in the sentence.`,
+            descMy: `ဝါကျထဲရှိ ကြိယာလုပ်ဆောင်ချက်ကို မည်သို့ပြုလုပ်ကြောင်း အထူးပြုဖော်ပြသည်။`,
+            ex: `She spoke ${w} during the class discussion.`
+          },
+          {
+            role: '2. Modifying an Adjective or Adverb',
+            roleMy: 'နာမဝိသေသနကို အထူးပြုပုံ',
+            pattern: 'Adverb + Adjective / Adverb',
+            descEn: `Adds emphasis or precision right before an adjective or another adverb.`,
+            descMy: `နာမဝိသေသန သို့မဟုတ် အခြားကြိယာဝိသေသနရှေ့တွင်ထား၍ အဓိပ္ပာယ်ကို ပိုမိုတိကျစေသည်။`,
+            ex: `He answered the question ${w} and accurately.`
+          }
+        ]
+      };
+    }
+
+    if (primaryPosKey === 'preposition' || primaryPosKey === 'conjunction' || primaryPosKey === 'pronoun' || primaryPosKey === 'interjection') {
+      const posObj = EIGHT_PARTS_OF_SPEECH.find((p) => p.key === primaryPosKey) || EIGHT_PARTS_OF_SPEECH[0];
+      return {
+        overviewEn: `"${W}" functions as a ${posObj.name}. ${posObj.defEn}`,
+        overviewMy: `"${W}" သည် ${posObj.my} (${posObj.name}) အဖြစ် လုပ်ဆောင်သည်။ ${posObj.defMy}`,
+        forms: [`${rawWord} (${posObj.name.toLowerCase()})`],
+        collocations,
+        synonyms,
+        antonyms,
+        roles: posObj.functions.map((fn, idx) => ({
+          role: `${idx + 1}. ${fn.role}`,
+          roleMy: fn.roleMy,
+          pattern: posObj.name,
+          descEn: fn.desc.replace(/\s*\([^)]*[\u1000-\u109F][^)]*\)/g, '').trim(),
+          descMy: (fn.desc.match(/\(([^)]*[\u1000-\u109F][^)]*)\)/) || ['', posObj.defMy])[1],
+          ex: fn.ex
+        }))
+      };
+    }
+
+    // Default / Noun (expanded, word-personalized definitions — e.g. for "student", "teacher", "book", etc.)
+    const forms = extra.forms || (isSingle ? [`${w} (singular)`, `${pl} (plural)`, `${w}'s (possessive)`] : [`${rawWord} (noun phrase)`]);
+    return {
+      overviewEn: `"${W}" functions primarily as a Noun — it names a person, thing, role, or concept. In English grammar, a noun can serve in multiple key sentence positions (Subject, Object, Complement, Prepositional Object, and Noun Modifier).`,
+      overviewMy: `"${W}" သည် အဓိကအားဖြင့် နာမ် (Noun) အဖြစ် လုပ်ဆောင်ပြီး လူ၊ အရာဝတ္ထု၊ အခန်းကဏ္ဍ သို့မဟုတ် သဘောတရားတစ်ခုကို အမည်တပ်ခေါ်ဝေါ်သည်။ အင်္ဂလိပ်ဝါကျတည်ဆောက်ပုံတွင် နာမ်တစ်လုံးသည် အောက်ပါ အဓိကတာဝန် ၆ မျိုးဖြင့် အကျယ်တဝင့် အသုံးပြုနိုင်သည်။`,
+      forms,
+      collocations,
+      synonyms,
+      antonyms,
+      roles: [
+        {
+          role: '1. As Subject (Doer / Topic)',
+          roleMy: 'ကတ္တားအဖြစ် လုပ်ဆောင်ပုံ',
+          pattern: 'Article + Noun + Verb',
+          descEn: `"${W}" stands at the start of a sentence as the main person or topic performing the verb's action.`,
+          descMy: `"${W}" သည် ဝါကျအစတွင် နေရာယူပြီး ကြိယာလုပ်ဆောင်ချက်ကို ပြုလုပ်သူ (ကတ္တား) အဖြစ် တာဝန်ထမ်းဆောင်သည်။`,
+          ex: isSingle ? `${art === 'an' ? 'An' : 'A'} ${w} learns something new every day.` : `"${W}" plays an important role in language learning.`
+        },
+        {
+          role: '2. As Object of a Verb',
+          roleMy: 'ကံပုဒ်အဖြစ် လုပ်ဆောင်ပုံ',
+          pattern: 'Subject + Verb + Noun',
+          descEn: `"${W}" follows an action verb and receives the action directly.`,
+          descMy: `ကြိယာ၏ နောက်တွင် လိုက်ပါပြီး ထိုကြိယာ၏ ပြုလုပ်မှုကို ခံရသော ကံပုဒ် (Object) အဖြစ် လုပ်ဆောင်သည်။`,
+          ex: isSingle ? `Everyone respects a hardworking ${w}.` : `Teachers often explain "${w}" with clear examples.`
+        },
+        {
+          role: '3. As Subject Complement',
+          roleMy: 'ဖြည့်စွက်ပုဒ်အဖြစ် လုပ်ဆောင်ပုံ',
+          pattern: 'Subject + am/is/are/become + Noun',
+          descEn: `Follows linking verbs (am, is, are, was, become) to identify, classify, or define who/what the subject is.`,
+          descMy: `am, is, are, become စသည့် Linking verb များနောက်တွင် လိုက်၍ ကတ္တားသည် မည်သူ/မည်သည့်အရာဖြစ်ကြောင်း ဖော်ပြပေးသည်။`,
+          ex: isSingle ? `I am ${art} ${w}.` : `This topic is a clear example of "${w}".`
+        },
+        {
+          role: '4. As Object of a Preposition',
+          roleMy: 'ဝိဘတ်နောက်လိုက်အဖြစ် လုပ်ဆောင်ပုံ',
+          pattern: 'for / to / with / about + Noun',
+          descEn: `Completes prepositional phrases (for, to, with, of, about) to show purpose, relationship, or belonging.`,
+          descMy: `for, to, with, about စသည့် ဝိဘတ်များနောက်တွင် လိုက်၍ ရည်ရွယ်ချက်နှင့် ဆက်နွှယ်မှုကို ပြည့်စုံစေသည်။`,
+          ex: isSingle ? `This dictionary is very helpful for ${art} ${w}.` : `We read a detailed article about "${w}".`
+        },
+        {
+          role: '5. As Noun Modifier (Compound Use)',
+          roleMy: 'အခြားနာမ်ရှေ့မှ အထူးပြုပုံ',
+          pattern: 'Noun + Noun',
+          descEn: `"${W}" can be placed directly before another noun to specify its type, category, or purpose.`,
+          descMy: `အခြားနာမ်တစ်လုံး၏ ရှေ့တွင် တွဲဖက်ထား၍ အမျိုးအစား သို့မဟုတ် သက်ဆိုင်ရာကို တိကျစွာ အထူးပြုနိုင်သည်။`,
+          ex: w === 'student' ? `Please bring your student notebook and student ID card.` : (isSingle ? `We discussed the ${w} guide in class today.` : `Understanding "${w}" skills improves communication.`)
+        },
+        {
+          role: '6. Singular, Plural & Possessive Forms',
+          roleMy: 'ဧကဝုစ်၊ ဗဟုဝုစ်နှင့် ပိုင်ဆိုင်မှုပုံစံ',
+          pattern: isSingle ? `${art} ${w} / ${pl} / ${w}'s` : 'Usage & Grammar',
+          descEn: isSingle
+            ? `Used with articles ("${art} ${w}", "the ${w}") for one item, "${pl}" for more than one, and "${w}'s" to show possession.`
+            : `Used as a noun phrase in academic, educational, or everyday sentences with appropriate determiners.`,
+          descMy: isSingle
+            ? `တစ်ခုတည်းအတွက် "${art} ${w}" / "the ${w}"၊ အများအတွက် "${pl}" နှင့် ပိုင်ဆိုင်မှုပြရန် "${w}'s" ဟု ပြောင်းလဲသုံးနိုင်သည်။`
+            : `ဝါကျအတွင်း သင့်လျော်သော determiner (the, this, a) တို့နှင့် တွဲဖက်၍ အသုံးပြုနိုင်သည်။`,
+          ex: isSingle ? `Good ${pl} always review their notes carefully.` : `Learners benefit from practising "${w}" regularly.`
+        }
+      ]
+    };
+  }
+
+  function highlightExampleWord(sentence, word) {
+    const safe = escapeHtml(sentence);
+    const clean = (word || '').trim();
+    if (!clean || clean.length < 2) return safe;
+    const esc = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Match exact word or simple plural (e.g. student / students)
+    const re = new RegExp(`(\\b${esc}s?\\b)`, 'ig');
+    return safe.replace(re, '<strong class="hl-word">$1</strong>');
+  }
+
+  // App State
+  let DICT = [];
+  let DICT_MAP = new Map();       // lowercase word -> entry
+  let state = {
+    tab: 'browse',                // browse | saved | history
+    letter: 'ALL',
+    query: '',
+    selectedId: null,
+    activeOnlineEntry: null,
+    saved: [],                    // array of { id, word, savedAt }
+    history: [],                  // array of { id, word, ts }
+    notes: {},                    // { [id]: string }
+    settings: { ...DEFAULT_SETTINGS },
+    listLimit: 80,
+    savedSort: 'newest',
+    dropdownIndex: -1,
+    voices: [],
+    britishVoices: [],
+    isSpeaking: false
+  };
+
+  // DOM References
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    brandHomeBtn: $('brandHomeBtn'),
+    menuToggleBtn: $('menuToggleBtn'),
+    navDrawer: $('navDrawer'),
+    navDrawerBackdrop: $('navDrawerBackdrop'),
+    closeDrawerBtn: $('closeDrawerBtn'),
+    drawerThemeLabel: $('drawerThemeLabel'),
+    drawerGenderGroup: $('drawerGenderGroup'),
+    drawerSaveCurrentBtn: $('drawerSaveCurrentBtn'),
+    drawerSaveCurrentTitle: $('drawerSaveCurrentTitle'),
+    drawerSaveCurrentSub: $('drawerSaveCurrentSub'),
+    toolModal: $('toolModal'),
+    toolModalTitle: $('toolModalTitle'),
+    toolModalSub: $('toolModalSub'),
+    toolModalBody: $('toolModalBody'),
+    closeToolModalBtn: $('closeToolModalBtn'),
+    searchInput: $('searchInput'),
+    searchSpeakBtn: $('searchSpeakBtn'),
+    clearSearchBtn: $('clearSearchBtn'),
+    searchDropdown: $('searchDropdown'),
+    alphabetBar: $('alphabetBar'),
+    installAppBtn: $('installAppBtn'),
+    savedCountBadge: $('savedCountBadge'),
+    sidebarSavedCount: $('sidebarSavedCount'),
+    mobSavedBadge: $('mobSavedBadge'),
+    mobileBottomNav: $('mobileBottomNav'),
+    quickThemeBtn: $('quickThemeBtn'),
+    themeIconSun: $('themeIconSun'),
+    themeIconMoon: $('themeIconMoon'),
+    resultsSummary: $('resultsSummary'),
+    savedSortSelect: $('savedSortSelect'),
+    clearHistoryQuickBtn: $('clearHistoryQuickBtn'),
+    wordListContainer: $('wordListContainer'),
+    welcomeView: $('welcomeView'),
+    wordDetailView: $('wordDetailView'),
+    statTotalWords: $('statTotalWords'),
+    statSavedWords: $('statSavedWords'),
+    statVoiceLabel: $('statVoiceLabel'),
+    wotdCard: $('wotdCard'),
+    featuredChips: $('featuredChips'),
+    randomWordBtn: $('randomWordBtn'),
+    settingsModal: $('settingsModal'),
+    closeSettingsBtn: $('closeSettingsBtn'),
+    voiceSelect: $('voiceSelect'),
+    browserVoiceRow: $('browserVoiceRow'),
+    accentSegmented: $('accentSegmented'),
+    genderSegmented: $('genderSegmented'),
+    voiceStatusHint: $('voiceStatusHint'),
+    speechRateRange: $('speechRateRange'),
+    speechRateVal: $('speechRateVal'),
+    speechPitchRange: $('speechPitchRange'),
+    speechPitchVal: $('speechPitchVal'),
+    autoSpeakToggle: $('autoSpeakToggle'),
+    themeSegmented: $('themeSegmented'),
+    fontSizeSegmented: $('fontSizeSegmented'),
+    displayModeSelect: $('displayModeSelect'),
+    showCrossRefToggle: $('showCrossRefToggle'),
+    onlineFallbackToggle: $('onlineFallbackToggle'),
+    exportSavedBtn: $('exportSavedBtn'),
+    importSavedBtn: $('importSavedBtn'),
+    importFileInput: $('importFileInput'),
+    clearHistoryBtn: $('clearHistoryBtn'),
+    clearSavedBtn: $('clearSavedBtn'),
+    resetSettingsBtn: $('resetSettingsBtn'),
+    aboutCount: $('aboutCount'),
+    toast: $('toast')
+  };
+
+  // =========================================================================
+  // Initialization
+  // =========================================================================
+  function init() {
+    loadStorage();
+    initDictionaryData();
+    applySettingsToDOM();
+    buildAlphabetBar();
+    initVoices();
+    bindEvents();
+    renderStats();
+    renderWordOfTheDay();
+    renderFeaturedWords();
+    renderSidebarList();
+    initPwaAndAndroidFeatures();
+
+    // Smoothly dismiss launch splash screen
+    const splash = $('appSplash');
+    if (splash) {
+      setTimeout(() => {
+        splash.classList.add('fade-out');
+        setTimeout(() => splash.remove(), 450);
+      }, 700);
+    }
+  }
+
+  let deferredInstallPrompt = null;
+  function initPwaAndAndroidFeatures() {
+    // Register offline Service Worker when served over HTTP/HTTPS (works on both iPhone Safari & Android Chrome!)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Show helpful one-tap iPhone "Add to Home Screen" banner on iOS Safari when not yet installed
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    const iosBanner = $('iosInstallBanner');
+    const closeIosBtn = $('closeIosBannerBtn');
+    if (isIOS && !isStandalone && iosBanner && !sessionStorage.getItem('agx_ios_banner_closed')) {
+      iosBanner.classList.remove('hidden');
+    }
+    if (closeIosBtn && iosBanner) {
+      closeIosBtn.addEventListener('click', () => {
+        iosBanner.classList.add('hidden');
+        try { sessionStorage.setItem('agx_ios_banner_closed', '1'); } catch {}
+      });
+    }
+
+    // Listen for Android Chrome Install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (els.installAppBtn) els.installAppBtn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (els.installAppBtn) els.installAppBtn.classList.add('hidden');
+      showToast('AGX Dictionary ကို ဖုန်းတွင် ထည့်သွင်းပြီးပါပြီ! ★');
+    });
+
+    if (els.installAppBtn) {
+      els.installAppBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        els.installAppBtn.classList.add('hidden');
+      });
+    }
+
+    // Mobile Bottom Navigation Bar
+    if (els.mobileBottomNav) {
+      els.mobileBottomNav.querySelectorAll('.mob-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.mobTab;
+          if (target === 'menu') {
+            openDrawer();
+            return;
+          }
+          document.body.classList.remove('mobile-detail-open');
+          state.tab = target;
+          state.listLimit = 80;
+          syncTabUI();
+          renderSidebarList();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // Android hardware Back button support when viewing a word on phone
+    window.addEventListener('popstate', () => {
+      if (document.body.classList.contains('mobile-detail-open')) {
+        document.body.classList.remove('mobile-detail-open');
+      }
+    });
+  }
+
+  function loadStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED) || '[]');
+      if (Array.isArray(saved)) state.saved = saved;
+    } catch {}
+    try {
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      if (Array.isArray(history)) state.history = history;
+    } catch {}
+    try {
+      const notes = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTES) || '{}');
+      if (notes && typeof notes === 'object') state.notes = notes;
+    } catch {}
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+      state.settings = { ...DEFAULT_SETTINGS, ...s };
+    } catch {}
+  }
+
+  function saveStorage(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {}
+  }
+
+  function initDictionaryData() {
+    const raw = Array.isArray(window.AGX_DICTIONARY) ? window.AGX_DICTIONARY : [];
+    DICT = raw.map((item, index) => {
+      const word = (item.w || item.word || '').trim();
+      const lower = word.toLowerCase();
+      const entry = {
+        id: item.id !== undefined ? item.id : index,
+        word,
+        lower,
+        letter: /^[a-z]/.test(lower) ? lower[0].toUpperCase() : '#',
+        homograph: item.h || item.homograph || '',
+        pos: item.p || item.pos || '',
+        related: item.r || item.related || '',
+        definition: item.d || item.definition || '',
+        myanmar: item.m || item.myanmar || '',
+        seeAlso: Array.isArray(item.s || item.seeAlso) ? (item.s || item.seeAlso) : [],
+        page: item.pg || item.page || 0,
+        searchBlob: (word + ' ' + (item.r || item.related || '') + ' ' + (item.m || item.myanmar || '')).toLowerCase()
+      };
+      if (!DICT_MAP.has(lower)) DICT_MAP.set(lower, entry);
+      return entry;
+    });
+    els.aboutCount.textContent = DICT.length.toLocaleString();
+  }
+
+  // =========================================================================
+  // British (UK) & American (USA) Male / Female Crystal-Clear Speech Engine
+  // =========================================================================
+  function isAccentVoice(v, accent) {
+    if (!v) return false;
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    const name = (v.name || '').toLowerCase();
+    if (accent === 'us') {
+      return (
+        lang === 'en-us' || lang.startsWith('en-us-') ||
+        name.includes('us english') || name.includes('united states') || name.includes('american') ||
+        /\b(samantha|nicky|aaron|alex|fred|evan|nathan|allison|ava|zoe|tom)\b/.test(name)
+      );
+    }
+    return (
+      lang === 'en-gb' || lang.startsWith('en-gb-') ||
+      name.includes('british') || name.includes('uk english') || name.includes('united kingdom') ||
+      /\b(libby|sonia|ryan|george|hazel|susan|daniel|serena|kate|arthur|martha|oliver|stephanie|gordon)\b/.test(name)
+    );
+  }
+
+  function rankVoiceForProfile(v, accent, gender) {
+    const name = (v.name || '').toLowerCase();
+    let score = 0;
+    if (isAccentVoice(v, accent)) score += 120;
+    if (name.includes('enhanced') || name.includes('premium') || name.includes('siri') || name.includes('natural') || name.includes('online') || name.includes('google')) score += 60;
+
+    // Covers Android, Windows, macOS, and Apple iOS (iPhone) British & American Male/Female voices
+    const isMale = /\b(male|man|daniel|arthur|oliver|gordon|aaron|alex|fred|evan|nathan|tom|eddy|reed|rocko|ryan|george|david|mark|guy|christopher|andrew|brian|eric|gbb|gbd|rjs|iom|tpd|iol)\b/.test(name);
+    const isFemale = /\b(female|woman|serena|kate|martha|stephanie|samantha|nicky|ava|allison|zoe|kathy|shelley|sandy|flo|libby|sonia|hazel|susan|zira|aria|jenny|emma|gba|gbc|gbg|tpc|sfg|iob|tpf)\b/.test(name);
+    if (gender === 'male') {
+      if (isMale) score += 100;
+      if (isFemale) score -= 80;
+    } else {
+      if (isFemale) score += 100;
+      if (isMale) score -= 80;
+    }
+    return score;
+  }
+
+  function initVoices() {
+    // Check if running inside native Android APK WebView with Google TTS UK/US Male & Female bridge
+    if (window.AndroidTTS && typeof window.AndroidTTS.speakWithProfile === 'function') {
+      if (els.browserVoiceRow) els.browserVoiceRow.classList.add('hidden');
+      const refreshAndroidInfo = () => {
+        try {
+          const info = JSON.parse(window.AndroidTTS.getVoiceInfo() || '{}');
+          const eng = info.engine === 'com.google.android.tts' ? 'Google HD Speech' : 'Android Speech';
+          els.voiceStatusHint.textContent = `${eng}: UK (ကျား/မ) & USA (ကျား/မ) voices ready.`;
+          els.statVoiceLabel.textContent = 'UK / USA HD';
+        } catch {
+          els.voiceStatusHint.textContent = 'Android UK (ကျား/မ) & USA (ကျား/မ) voices ready.';
+          els.statVoiceLabel.textContent = 'UK / USA';
+        }
+      };
+      refreshAndroidInfo();
+      setTimeout(refreshAndroidInfo, 900);
+      return;
+    }
+
+    if (!('speechSynthesis' in window)) {
+      els.voiceStatusHint.textContent = 'Text-to-speech is not supported in this browser.';
+      return;
+    }
+
+    const populate = () => {
+      const all = window.speechSynthesis.getVoices() || [];
+      state.voices = all;
+      state.britishVoices = all.filter((v) => isAccentVoice(v, 'uk')).sort((a, b) => rankVoiceForProfile(b, 'uk', 'female') - rankVoiceForProfile(a, 'uk', 'female'));
+      renderVoiceDropdown();
+    };
+
+    populate();
+    window.speechSynthesis.onvoiceschanged = populate;
+    setTimeout(populate, 500);
+  }
+
+  function getBestBrowserVoice(accent, gender) {
+    const candidates = state.voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    if (candidates.length === 0) return null;
+    return [...candidates].sort((a, b) => rankVoiceForProfile(b, accent, gender) - rankVoiceForProfile(a, accent, gender))[0];
+  }
+
+  function renderVoiceDropdown() {
+    if (window.AndroidTTS && typeof window.AndroidTTS.speakWithProfile === 'function') return;
+    const sel = els.voiceSelect;
+    sel.innerHTML = '';
+
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '';
+    autoOpt.textContent = 'Auto (Match UK/USA + Male/Female)';
+    sel.appendChild(autoOpt);
+
+    const ukList = state.voices.filter((v) => isAccentVoice(v, 'uk'));
+    const usList = state.voices.filter((v) => isAccentVoice(v, 'us'));
+
+    if (ukList.length > 0) {
+      const grp = document.createElement('optgroup');
+      grp.label = 'British English (UK)';
+      ukList.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        grp.appendChild(opt);
+      });
+      sel.appendChild(grp);
+    }
+    if (usList.length > 0) {
+      const grp2 = document.createElement('optgroup');
+      grp2.label = 'American English (USA)';
+      usList.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        grp2.appendChild(opt);
+      });
+      sel.appendChild(grp2);
+    }
+
+    sel.value = state.settings.voiceURI || '';
+    els.voiceStatusHint.textContent = `UK (${ukList.length}) & USA (${usList.length}) browser voices detected.`;
+    els.statVoiceLabel.textContent = state.settings.voiceAccent === 'us' ? 'USA (en-US)' : 'UK (en-GB)';
+  }
+
+  function speakBritish(text, buttonEl, accentOverride, genderOverride) {
+    const cleanText = (text || '').replace(/\/[^/]{1,30}\//g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleanText) return;
+
+    const accent = accentOverride || state.settings.voiceAccent || 'uk';
+    const gender = genderOverride || state.settings.voiceGender || 'female';
+    const rate = Number(state.settings.speechRate) || 0.90;
+    const pitch = Number(state.settings.speechPitch) || 1.0;
+
+    // 1. Native Android APK Google/Android TTS Bridge (4 profiles: uk-female, uk-male, us-female, us-male)
+    if (window.AndroidTTS && typeof window.AndroidTTS.speakWithProfile === 'function') {
+      if (state.isSpeaking && buttonEl && buttonEl.classList.contains('speaking')) {
+        window.AndroidTTS.stop();
+        setSpeakingUI(null, false);
+        return;
+      }
+      setSpeakingUI(buttonEl, true);
+      window.AndroidTTS.speakWithProfile(cleanText, accent, gender, rate, pitch);
+      setTimeout(() => setSpeakingUI(null, false), Math.min(18000, Math.max(1400, cleanText.length * 75)));
+      return;
+    }
+
+    // 2. Web Speech API (Chrome / Edge / PWA)
+    if (!('speechSynthesis' in window)) {
+      showToast('Browser တွင် အသံထွက်စနစ် မပံ့ပိုးပါ။');
+      return;
+    }
+
+    if (state.isSpeaking && buttonEl && buttonEl.classList.contains('speaking')) {
+      window.speechSynthesis.cancel();
+      setSpeakingUI(null, false);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    let voice = null;
+    if (!accentOverride && !genderOverride && state.settings.voiceURI) {
+      voice = state.voices.find((v) => v.voiceURI === state.settings.voiceURI) || null;
+    }
+    if (!voice) voice = getBestBrowserVoice(accent, gender);
+
+    const langCode = accent === 'us' ? 'en-US' : 'en-GB';
+    const chunks = cleanText.length > 180
+      ? (cleanText.match(/[^.!?]+[.!?]*/g) || [cleanText]).map((s) => s.trim()).filter(Boolean)
+      : [cleanText];
+
+    let idx = 0;
+    const speakNext = () => {
+      if (idx >= chunks.length) {
+        setSpeakingUI(null, false);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = langCode;
+      if (voice) utter.voice = voice;
+      utter.rate = rate;
+      utter.pitch = pitch;
+      if (idx === 0) utter.onstart = () => setSpeakingUI(buttonEl, true);
+      utter.onend = () => {
+        idx++;
+        if (idx < chunks.length) speakNext();
+        else setSpeakingUI(null, false);
+      };
+      utter.onerror = () => setSpeakingUI(null, false);
+      window.speechSynthesis.speak(utter);
+    };
+
+    speakNext();
+  }
+
+  function setSpeakingUI(btnEl, speaking) {
+    state.isSpeaking = speaking;
+    document.querySelectorAll('.speak-btn.speaking').forEach((b) => b.classList.remove('speaking'));
+    if (speaking && btnEl) btnEl.classList.add('speaking');
+  }
+
+  // =========================================================================
+  // Search & Filtering
+  // =========================================================================
+  // Common everyday English words for instant A-Z prefix suggestions alongside all 3,719 Longman PDF entries
+  const COMMON_EVERYDAY_WORDS = [
+    'able','about','above','accept','account','achieve','action','active','actually','address','adult','advantage','advice','afraid','afternoon','again','against','agree','air','airport','allow','almost','alone','already','always','amazing','amount','animal','another','answer','anyone','anything','appear','apple','apply','approach','area','argue','arm','around','arrive','art','article','artist','ask','attention','attitude','audience','author','available','average','avoid','awake','award','aware',
+    'baby','back','bad','bag','balance','ball','bank','base','basic','beautiful','because','become','bed','before','begin','behavior','behind','believe','benefit','best','better','between','beyond','big','bill','bird','birth','birthday','black','blood','blue','board','boat','body','book','born','borrow','both','bottle','bottom','box','boy','brain','branch','bread','break','breakfast','breath','bridge','bright','bring','brother','brown','budget','build','building','bus','business','busy','butter','buy',
+    'cake','calendar','call','calm','camera','camp','cancel','candle','capital','captain','car','card','care','career','careful','carry','case','cash','cat','catch','category','cause','celebrate','cell','center','century','certain','chair','challenge','champion','chance','change','channel','chapter','character','charge','charity','cheap','check','cheese','chemical','chicken','chief','child','children','choice','choose','church','cinema','circle','citizen','city','claim','class','classmate','classroom','clean','clear','clever','climate','climb','clock','close','clothes','cloud','club','coach','coast','coat','coffee','coin','cold','collect','college','color','combine','come','comfort','comfortable','command','comment','common','communicate','communication','community','company','compare','compete','competition','complain','complete','complex','computer','concentrate','concept','concern','concert','conclusion','condition','confidence','confident','confirm','conflict','confuse','connect','connection','consider','consist','contact','contain','content','contest','context','continue','contract','contrast','contribute','control','conversation','cook','cool','copy','corner','correct','cost','cotton','cough','could','council','count','country','couple','courage','course','court','cousin','cover','cow','create','creative','credit','crime','crisis','critical','criticism','crop','cross','crowd','crucial','cry','cultural','culture','cup','curious','current','curriculum','curtain','custom','customer','cut','cycle',
+    'daily','damage','dance','danger','dangerous','dark','data','date','daughter','day','dead','deal','dear','death','debate','debt','decade','decide','decision','declare','decline','decorate','decrease','deep','defeat','defend','define','definitely','definition','degree','delay','delete','delicious','deliver','delivery','demand','democracy','demonstrate','dentist','deny','department','depend','deposit','depressed','depth','describe','description','desert','deserve','design','designer','desire','desk','despite','destroy','detail','detailed','detect','determine','develop','development','device','dialogue','diamond','diary','dictionary','die','diet','differ','difference','different','difficult','difficulty','dig','digital','dinner','direct','direction','director','dirty','disagree','disappear','disappoint','disaster','discipline','discount','discover','discovery','discuss','discussion','disease','dish','dismiss','display','distance','distant','distinct','distribute','district','disturb','divide','divorce','doctor','document','dog','dollar','domestic','dominant','donate','door','double','doubt','down','download','dozen','draft','drag','drama','dramatic','draw','drawer','drawing','dream','dress','drink','drive','driver','drop','drug','drum','dry','duck','due','during','dust','duty',
+    'each','eager','ear','early','earn','earth','ease','easily','east','eastern','easy','eat','economic','economy','edge','edit','edition','editor','educate','education','educational','effect','effective','efficiency','efficient','effort','egg','eight','either','elbow','elderly','elect','election','electric','electricity','electronic','element','elephant','elevator','eleven','eliminate','else','email','embarrass','emerge','emergency','emotion','emotional','emphasis','emphasize','employ','employee','employer','employment','empty','enable','encounter','encourage','end','ending','enemy','energy','engage','engine','engineer','engineering','english','enhance','enjoy','enormous','enough','ensure','enter','entertain','entertainment','enthusiasm','entire','entrance','entry','envelope','environment','environmental','equal','equipment','era','error','escape','especially','essay','essential','establish','estate','estimate','etc','ethics','ethnic','even','evening','event','eventually','ever','every','everybody','everyday','everyone','everything','everywhere','evidence','evil','exact','exactly','exam','examination','examine','example','exceed','excellent','except','exception','exchange','excite','excited','exciting','exclude','excuse','executive','exercise','exhibit','exhibition','exist','existence','exit','expand','expect','expectation','expense','expensive','experience','experiment','expert','explain','explanation','explode','explore','export','expose','express','expression','extend','extension','extensive','extent','external','extra','extraordinary','extreme','eye',
+    'face','facility','fact','factor','factory','fail','failure','fair','fairly','faith','fall','false','familiar','family','famous','fan','fancy','fantastic','far','farm','farmer','fashion','fast','fat','father','fault','favor','favorite','fear','feather','feature','february','federal','fee','feed','feedback','feel','feeling','fellow','female','fence','festival','fetch','fever','few','fiber','fiction','field','fifteen','fifth','fifty','fight','figure','file','fill','film','final','finally','finance','financial','find','finding','fine','finger','finish','fire','firm','first','fish','fishing','fit','five','fix','flag','flame','flash','flat','flavor','flesh','flight','float','flood','floor','flour','flow','flower','flu','fluency','fluent','fly','focus','fog','fold','folk','follow','following','food','fool','foot','football','for','forbid','force','forecast','foreign','foreigner','forest','forever','forget','forgive','fork','form','formal','format','formation','former','formula','forth','fortune','forty','forward','found','foundation','fountain','four','fourteen','fourth','fox','frame','framework','frank','free','freedom','freeze','frequent','frequently','fresh','friday','fridge','friend','friendly','friendship','frighten','frog','from','front','frost','fruit','frustrate','fry','fuel','full','fully','fun','function','fund','fundamental','funeral','funny','fur','furniture','further','future',
+    'gain','galaxy','gallery','game','gang','gap','garage','garbage','garden','garlic','gas','gate','gather','gay','gaze','gear','gender','gene','general','generally','generate','generation','generous','gentle','gentleman','genuine','geography','gesture','get','ghost','giant','gift','girl','girlfriend','give','glad','glance','glass','global','globe','glory','glove','glow','glue','go','goal','goat','god','gold','golden','golf','good','goodbye','goods','goose','govern','government','governor','grab','grace','grade','gradual','gradually','graduate','grain','gram','grammar','grand','grandchild','grandfather','grandmother','grandparent','grant','grape','graph','grasp','grass','grateful','grave','gravity','gray','great','greatly','green','greet','greeting','grey','grief','grill','grin','grind','grip','grocery','groom','ground','group','grow','growth','guarantee','guard','guess','guest','guidance','guide','guilty','guitar','gun','guy','gym',
+    'habit','hair','half','hall','hammer','hand','handbag','handful','handle','handsome','handwriting','hang','happen','happiness','happy','harbor','hard','hardly','hardware','harm','harmful','harmony','harvest','hat','hate','have','hawk','hay','hazard','he','head','headache','headline','headquarters','heal','health','healthy','hear','hearing','heart','heat','heaven','heavily','heavy','heel','height','helicopter','hell','hello','helmet','help','helpful','hen','hence','her','herb','herd','here','heritage','hero','herself','hesitate','hey','hi','hide','high','highlight','highly','highway','hike','hill','him','himself','hint','hip','hire','his','historian','historic','historical','history','hit','hobby','hockey','hold','hole','holiday','hollow','holy','home','homeless','homework','honest','honestly','honesty','honey','honor','hook','hope','hopeful','horizon','horn','horrible','horror','horse','hospital','host','hostile','hot','hotel','hour','house','household','housing','how','however','hug','huge','human','humble','humid','humor','hundred','hunger','hungry','hunt','hunter','hurry','hurt','husband','hut',
+    'ice','idea','ideal','identical','identify','identity','idiom','idle','if','ignore','ill','illegal','illness','illustrate','illustration','image','imagination','imagine','immediate','immediately','immense','immigrant','impact','impatient','implement','implication','imply','import','importance','important','impose','impossible','impress','impression','impressive','improve','improvement','in','incentive','inch','incident','include','including','income','incorporate','increase','increasingly','incredible','indeed','independence','independent','index','indicate','indication','indirect','individual','indoor','industrial','industry','inevitable','infant','infect','infection','inflation','influence','inform','informal','information','ingredient','inhabitant','inherit','initial','initially','initiative','inject','injure','injury','ink','inn','inner','innocent','innovation','input','inquire','inquiry','insect','insert','inside','insight','insist','inspect','inspection','inspire','install','instance','instant','instead','instinct','institute','institution','instruct','instruction','instructor','instrument','insult','insurance','insure','integrate','intellectual','intelligence','intelligent','intend','intense','intensity','intensive','intent','intention','interact','interaction','interest','interested','interesting','interfere','interior','intermediate','internal','international','internet','interpret','interpretation','interrupt','interval','interview','intimate','into','introduce','introduction','invade','invent','invention','invest','investigate','investigation','investment','investor','invisible','invitation','invite','involve','involvement','iron','irregular','island','isolate','issue','it','item','its','itself',
+    'jacket','jail','jam','january','jar','jaw','jazz','jealous','jeans','jelly','jet','jewel','jewelry','job','jog','join','joint','joke','journal','journalist','journey','joy','judge','judgment','juice','july','jump','june','jungle','junior','junk','jury','just','justice','justify',
+    'keen','keep','kettle','key','keyboard','kick','kid','kidnap','kidney','kill','kilogram','kilometer','kind','kindergarten','kindness','king','kingdom','kiss','kit','kitchen','kite','knee','kneel','knife','knight','knit','knock','knot','know','knowledge',
+    'lab','label','labor','laboratory','lack','ladder','lady','lake','lamb','lamp','land','landing','landlord','landscape','lane','language','lap','laptop','large','largely','laser','last','late','lately','later','latest','latter','laugh','laughter','launch','laundry','law','lawn','lawyer','lay','layer','lazy','lead','leader','leadership','leading','leaf','league','leak','lean','leap','learn','learner','learning','lease','least','leather','leave','lecture','lecturer','left','leg','legal','legend','leisure','lemon','lend','length','lens','less','lesson','let','letter','level','liberal','liberty','librarian','library','license','lick','lid','lie','life','lifestyle','lifetime','lift','light','lightning','like','likely','likewise','limb','limit','limitation','limited','line','linen','link','lion','lip','liquid','list','listen','listener','literacy','literal','literally','literary','literature','liter','little','live','lively','liver','living','load','loaf','loan','lobby','local','locate','location','lock','lodge','log','logic','logical','logo','lonely','long','look','loop','loose','lord','lorry','lose','loss','lost','lot','lottery','loud','loudly','lounge','love','lovely','lover','low','lower','loyal','loyalty','luck','lucky','luggage','lump','lunch','lung','luxury',
+    'machine','machinery','mad','madam','magazine','magic','magical','magnet','magnificent','maid','mail','main','mainly','mainstream','maintain','maintenance','major','majority','make','maker','makeup','male','mall','mama','man','manage','management','manager','mango','manner','manual','manufacture','manufacturer','many','map','marathon','marble','march','margin','marine','mark','marker','market','marketing','marriage','married','marry','marsh','mask','mass','massive','master','mat','match','mate','material','math','mathematics','matter','mature','maximum','may','maybe','mayor','me','meadow','meal','mean','meaning','meaningful','means','meanwhile','measure','measurement','meat','mechanic','mechanical','mechanism','medal','media','medical','medicine','medium','meet','meeting','melody','melon','melt','member','membership','memo','memorable','memorial','memory','mental','mentally','mention','mentor','menu','merchant','mercy','mere','merely','merge','merit','merry','mess','message','metal','metaphor','meter','method','methodology','metric','microscope','microwave','midday','middle','midnight','midst','might','mighty','mild','mile','military','milk','mill','million','mind','mine','mineral','minimal','minimize','minimum','minister','ministry','minor','minority','mint','minus','minute','miracle','mirror','miss','missile','missing','mission','mist','mistake','mix','mixed','mixture','mobile','mode','model','moderate','modern','modest','modify','module','moisture','molecule','mom','moment','monday','money','monitor','monkey','monster','month','monthly','monument','mood','moon','moral','more','moreover','morning','mosquito','most','mostly','motel','mother','motion','motivate','motivation','motive','motor','motorcycle','mount','mountain','mouse','mouth','move','movement','movie','much','mud','mug','multiple','multiply','murder','muscle','museum','mushroom','music','musical','musician','must','mustard','mutual','my','myself','mysterious','mystery','myth',
+    'nail','naked','name','nap','napkin','narrow','nation','national','native','natural','naturally','nature','naval','navigate','navy','near','nearby','nearly','neat','necessarily','necessary','neck','necklace','need','needle','negative','neglect','negotiate','negotiation','neighbor','neighborhood','neither','nephew','nerve','nervous','nest','net','network','neutral','never','nevertheless','new','newly','news','newspaper','next','nice','nicely','nickel','nickname','niece','night','nightmare','nine','nineteen','ninety','ninth','no','noble','nobody','nod','noise','noisy','nominate','none','nonetheless','noodle','noon','nor','norm','normal','normally','north','northern','nose','not','note','notebook','nothing','notice','noticeable','notify','notion','noun','novel','november','now','nowadays','nowhere','nuclear','number','numerous','nurse','nursery','nut','nutrition',
+    'oak','oar','oath','obey','object','objection','objective','obligation','observe','observer','obstacle','obtain','obvious','obviously','occasion','occasional','occasionally','occupation','occupy','occur','ocean','october','odd','odds','of','off','offend','offense','offensive','offer','office','officer','official','often','oh','oil','okay','old','olive','olympic','omit','on','once','one','onion','online','only','onto','open','opening','openly','opera','operate','operation','operator','opinion','opponent','opportunity','oppose','opposite','opposition','opt','optical','optimistic','option','optional','or','oral','orange','orbit','orchestra','order','ordinary','organ','organic','organization','organize','orient','origin','original','originally','orphan','other','otherwise','ought','ounce','our','ours','ourselves','out','outcome','outdoor','outer','outfit','outlet','outline','output','outrage','outside','outstanding','oven','over','overall','overcome','overlook','overnight','overseas','overtime','overwhelm','owe','owl','own','owner','ownership','ox','oxygen',
+    'pace','pack','package','packet','pad','page','pain','painful','paint','painter','painting','pair','palace','pale','palm','pan','pancake','panda','panel','panic','pants','paper','parachute','parade','paradise','paragraph','parallel','parcel','pardon','parent','park','parking','parliament','parrot','part','partial','partially','participant','participate','participation','particle','particular','particularly','partly','partner','partnership','party','pass','passage','passenger','passion','passionate','passive','passport','password','past','pasta','paste','pat','patch','patent','path','patience','patient','patrol','pattern','pause','pave','pavement','paw','pay','payment','pea','peace','peaceful','peach','peak','peanut','pear','pearl','peasant','peculiar','pedal','pedestrian','peel','peer','pen','penalty','pencil','pending','penguin','penny','pension','people','pepper','per','perceive','percent','percentage','perception','perfect','perfectly','perform','performance','performer','perfume','perhaps','period','permanent','permission','permit','persist','person','personal','personality','personally','personnel','perspective','persuade','pest','pet','petal','petition','petrol','pharmacy','phase','phenomenon','philosopher','philosophy','phone','photo','photograph','photographer','photography','phrase','physical','physically','physician','physics','piano','pick','picnic','picture','pie','piece','pig','pigeon','pile','pill','pillar','pillow','pilot','pin','pinch','pine','pineapple','pink','pint','pioneer','pipe','pirate','pistol','pit','pitch','pity','pizza','place','plain','plan','plane','planet','plank','planner','plant','plastic','plate','platform','play','player','playground','pleasant','please','pleased','pleasure','pledge','plenty','plot','plow','plug','plum','plumber','plunge','plural','plus','pocket','podcast','poem','poet','poetry','point','poison','poke','polar','pole','police','policeman','policy','polish','polite','politely','political','politician','politics','poll','pollute','pollution','pond','pony','pool','poor','pop','popcorn','popular','popularity','population','porch','pork','port','portable','porter','portion','portrait','pose','position','positive','possess','possession','possibility','possible','possibly','post','postage','postcard','poster','postpone','pot','potato','potential','potentially','pottery','pouch','pound','pour','poverty','powder','power','powerful','practical','practice','practise','praise','pray','prayer','preach','precaution','precede','precious','precise','precisely','predict','prediction','prefer','preference','prefix','pregnant','prejudice','preliminary','premier','premise','premium','preparation','prepare','preposition','prescribe','prescription','presence','present','presentation','preserve','president','presidential','press','pressure','presume','pretend','pretty','prevail','prevent','prevention','previous','previously','prey','price','pride','priest','primarily','primary','prime','primitive','prince','princess','principal','principle','print','printer','prior','priority','prison','prisoner','privacy','private','privilege','prize','pro','probable','probably','problem','procedure','proceed','process','proclaim','produce','producer','product','production','productive','profession','professional','professor','profile','profit','profitable','profound','program','programme','progress','prohibit','project','prominent','promise','promote','promotion','prompt','pronoun','pronounce','pronunciation','proof','proper','properly','property','proportion','proposal','propose','prospect','prosperity','protect','protection','protein','protest','proud','prove','provide','provider','province','provision','provoke','psychological','psychologist','psychology','pub','public','publication','publicity','publicly','publish','publisher','pudding','puddle','puff','pull','pulse','pump','pumpkin','punch','punctual','punish','punishment','pupil','puppet','puppy','purchase','pure','purely','purple','purpose','purse','pursue','pursuit','push','put','puzzle','pyramid',
+    'qualify','quality','quantity','quarrel','quarter','queen','query','quest','question','questionnaire','queue','quick','quickly','quiet','quietly','quilt','quit','quite','quiz','quota','quote',
+    'rabbit','race','racial','rack','radar','radiation','radical','radio','radish','radius','rag','rage','raid','rail','railroad','railway','rain','rainbow','raincoat','rainy','raise','rake','rally','ram','ranch','random','range','rank','rapid','rapidly','rare','rarely','rash','rat','rate','rather','rating','ratio','rational','raw','ray','razor','reach','react','reaction','read','reader','readily','reading','ready','real','realistic','reality','realize','really','realm','rear','reason','reasonable','rebel','rebuild','recall','receipt','receive','recent','recently','reception','recipe','recipient','reckon','recognition','recognize','recommend','recommendation','record','recording','recover','recovery','recreation','recruit','rectangle','recycle','red','reduce','reduction','reed','reef','refer','reference','refine','reflect','reflection','reform','refresh','refrigerator','refuge','refugee','refund','refusal','refuse','regard','regardless','regime','region','regional','register','regret','regular','regularly','regulate','regulation','rehearsal','reign','reinforce','reject','relate','related','relation','relationship','relative','relatively','relax','relaxation','release','relevant','reliable','relief','relieve','religion','religious','reluctant','rely','remain','remainder','remaining','remark','remarkable','remedy','remember','remind','reminder','remote','removal','remove','rent','rental','repair','repeat','repeatedly','replace','replacement','reply','report','reporter','represent','representation','representative','reproduce','republic','reputation','request','require','requirement','rescue','research','researcher','resemble','reservation','reserve','reservoir','reside','residence','resident','resign','resist','resistance','resolution','resolve','resort','resource','respect','respectable','respective','respond','response','responsibility','responsible','rest','restaurant','restore','restrain','restrict','restriction','result','resume','retail','retain','retire','retirement','retreat','return','reveal','revenge','revenue','reverse','review','revise','revision','revive','revolt','revolution','revolutionary','revolve','reward','rhythm','rib','ribbon','rice','rich','rid','riddle','ride','rider','ridge','ridiculous','rifle','right','rigid','rim','ring','rinse','riot','rip','ripe','rise','risk','risky','ritual','rival','river','road','roam','roar','roast','rob','robber','robbery','robe','robot','rock','rocket','rod','role','roll','roller','roman','romance','romantic','roof','room','rooster','root','rope','rose','rot','rotate','rotten','rough','roughly','round','route','routine','row','royal','rub','rubber','rubbish','ruby','rude','rug','rugby','ruin','rule','ruler','rumor','run','runner','running','runway','rural','rush','rust','rusty',
+    'sack','sacred','sacrifice','sad','saddle','sadly','sadness','safe','safely','safety','sail','sailor','saint','sake','salad','salary','sale','salesman','salmon','salon','salt','salty','salute','same','sample','sand','sandal','sandwich','sandy','sane','sanitary','santa','satellite','satin','satisfaction','satisfactory','satisfied','satisfy','saturday','sauce','saucer','sausage','savage','save','saving','saw','say','scale','scan','scandal','scar','scarce','scare','scared','scarf','scary','scatter','scene','scenery','scent','schedule','scheme','scholar','scholarship','school','schoolboy','schoolgirl','science','scientific','scientist','scissors','scold','scoop','scope','score','scorn','scout','scramble','scrap','scrape','scratch','scream','screen','screw','script','scroll','scrub','sculpture','sea','seafood','seal','seam','search','seaside','season','seat','second','secondary','secondly','secret','secretary','section','sector','secure','security','see','seed','seek','seem','seemingly','segment','seize','seldom','select','selection','self','selfish','sell','seller','semester','seminar','senate','senator','send','senior','sensation','sense','sensible','sensitive','sentence','sentiment','separate','separately','separation','september','sequence','sergeant','series','serious','seriously','servant','serve','server','service','session','set','setting','settle','settlement','settler','seven','seventeen','seventy','several','severe','severely','sew','sex','sexual','shade','shadow','shady','shaft','shake','shall','shallow','shame','shampoo','shape','share','shark','sharp','sharpen','sharply','shatter','shave','she','shed','sheep','sheer','sheet','shelf','shell','shelter','shepherd','sheriff','shield','shift','shine','shiny','ship','shipment','shipping','shirt','shiver','shock','shocked','shocking','shoe','shoot','shop','shopkeeper','shopping','shore','short','shortage','shortly','shorts','shot','should','shoulder','shout','shove','shovel','show','shower','shrimp','shrink','shrug','shut','shuttle','shy','sibling','sick','sickness','side','sidewalk','sideways','sigh','sight','sightseeing','sign','signal','signature','significance','significant','significantly','silence','silent','silently','silk','silly','silver','similar','similarity','similarly','simple','simplicity','simplify','simply','simulate','simultaneous','sin','since','sincere','sincerely','sing','singer','singing','single','sink','sip','sir','siren','sister','sit','site','situated','situation','six','sixteen','sixty','size','skate','skeleton','sketch','ski','skill','skilled','skillful','skim','skin','skinny','skip','skirt','skull','sky','skyscraper','slab','slack','slam','slang','slap','slash','slate','slaughter','slave','slavery','sled','sleek','sleep','sleepy','sleet','sleeve','slender','slice','slide','slight','slightly','slim','slime','sling','slip','slipper','slippery','slit','slogan','slope','slot','slow','slowly','slum','slump','sly','smack','small','smart','smash','smell','smile','smog','smoke','smoker','smoking','smooth','smoothly','smuggle','snack','snail','snake','snap','snatch','sneak','sneaker','sneeze','sniff','snore','snow','snowball','snowfall','snowman','snowy','so','soak','soap','soar','sob','sober','soccer','social','socialism','socialist','society','sock','socket','soda','sofa','soft','soften','softly','software','soil','solar','soldier','sole','solely','solemn','solid','solitary','solo','solution','solve','some','somebody','somehow','someone','something','sometimes','somewhat','somewhere','son','song','soon','soothe','sore','sorrow','sorry','sort','soul','sound','soup','sour','source','south','southeast','southern','southwest','souvenir','sovereign','sow','soy','space','spacecraft','spaceship','spacious','spade','span','spare','spark','sparkle','sparrow','spatial','speak','speaker','spear','special','specialist','specialize','specialty','species','specific','specifically','specification','specify','specimen','spectacle','spectacular','spectator','spectrum','speculate','speech','speed','speedy','spell','spelling','spend','spending','sphere','spice','spicy','spider','spike','spill','spin','spinach','spinal','spine','spiral','spirit','spiritual','spit','spite','splash','splendid','split','spoil','spoke','spokesman','sponge','sponsor','spontaneous','spoon','sport','sportsman','spot','spouse','spout','sprain','sprawl','spray','spread','spring','sprinkle','sprint','sprout','spruce','spur','spy','squad','square','squash','squat','squeak','squeeze','squid','squirrel','squirt','stab','stability','stable','stack','stadium','staff','stage','stagger','stain','stair','staircase','stake','stale','stalk','stall','stamina','stammer','stamp','stand','standard','standpoint','star','stare','stark','start','starter','startle','starve','state','statement','statesman','static','station','stationary','stationery','statistic','statistical','statistics','statue','status','statute','stay','steadily','steady','steak','steal','steam','steamer','steel','steep','steer','stem','step','stereo','stern','stew','steward','stick','sticky','stiff','still','stimulate','stimulus','sting','stink','stir','stitch','stock','stocking','stomach','stone','stool','stoop','stop','storage','store','storey','stork','storm','stormy','story','stout','stove','straight','straighten','straightforward','strain','strait','strand','strange','stranger','strap','strategic','strategy','straw','strawberry','stray','streak','stream','street','strength','strengthen','stress','stretch','strict','strictly','stride','strife','strike','striking','string','strip','stripe','strive','stroke','stroll','strong','strongly','structure','struggle','stubborn','stuck','student','studio','studious','study','stuff','stumble','stump','stun','stunt','stupid','sturdy','stutter','style','stylish','subject','subjective','submarine','submit','subordinate','subscribe','subscription','subsequent','subsequently','subsidy','substance','substantial','substitute','subtle','subtract','suburb','suburban','subway','succeed','success','successful','successfully','succession','successive','successor','such','suck','sudden','suddenly','sue','suffer','suffering','sufficient','suffix','sugar','suggest','suggestion','suicide','suit','suitable','suitcase','suite','sulfur','sum','summarize','summary','summer','summit','summon','sun','sunburn','sunday','sunflower','sunglasses','sunlight','sunny','sunrise','sunset','sunshine','super','superb','superficial','superintendent','superior','supermarket','supernatural','superstition','supervise','supervisor','supper','supplement','supply','support','supporter','suppose','supposed','suppress','supreme','sure','surely','surf','surface','surge','surgeon','surgery','surname','surplus','surprise','surprised','surprising','surprisingly','surrender','surround','surrounding','surroundings','survey','survival','survive','survivor','suspect','suspend','suspense','suspicion','suspicious','sustain','sustainable','swallow','swamp','swan','swap','swarm','sway','swear','sweat','sweater','sweep','sweet','sweetheart','swell','swift','swim','swimmer','swimming','swing','swirl','switch','sword','syllable','symbol','symbolic','symmetry','sympathetic','sympathy','symphony','symptom','synonym','syntax','synthesis','synthetic','syrup','system','systematic',
+    'table','tablet','tackle','tactic','tag','tail','tailor','take','tale','talent','talented','talk','tall','tame','tan','tank','tap','tape','target','tariff','task','taste','tasty','tattoo','tax','taxi','tea','teach','teacher','teaching','team','teamwork','tear','tease','technical','technician','technique','technological','technology','teddy','teen','teenager','teeth','telegram','telegraph','telephone','telescope','television','tell','temper','temperature','temple','temporary','tempt','temptation','ten','tenant','tend','tendency','tender','tennis','tense','tension','tent','tenth','term','terminal','terminate','terrace','terrible','terribly','terrific','terrify','territory','terror','terrorism','terrorist','test','testify','testimony','text','textbook','textile','texture','than','thank','thankful','thanks','thanksgiving','that','the','theater','theatre','theft','their','theirs','them','theme','themselves','then','theology','theoretical','theory','therapist','therapy','there','thereby','therefore','thermal','thermometer','these','thesis','they','thick','thickness','thief','thigh','thin','thing','think','thinker','thinking','third','thirst','thirsty','thirteen','thirty','this','thorn','thorough','thoroughly','those','though','thought','thoughtful','thousand','thread','threat','threaten','three','threshold','thrift','thrill','thriller','thrive','throat','throne','through','throughout','throw','thrust','thumb','thump','thunder','thunderstorm','thursday','thus','tick','ticket','tickle','tide','tidy','tie','tiger','tight','tighten','tightly','tile','till','tilt','timber','time','timely','timetable','timid','tin','tinkle','tiny','tip','tiptoe','tire','tired','tiresome','tissue','title','to','toad','toast','tobacco','today','toddler','toe','tofu','together','toil','toilet','token','tolerable','tolerance','tolerant','tolerate','toll','tomato','tomb','tomorrow','ton','tone','tongue','tonight','too','tool','tooth','toothache','toothbrush','toothpaste','top','topic','topple','torch','torment','tornado','torpedo','torrent','tortoise','torture','toss','total','totally','touch','tough','tour','tourism','tourist','tournament','tow','toward','towards','towel','tower','town','toxic','toy','trace','track','tractor','trade','trademark','trader','tradition','traditional','traffic','tragedy','tragic','trail','trailer','train','trainer','training','trait','traitor','tram','tramp','trample','trance','tranquil','transaction','transcript','transfer','transform','transformation','transit','transition','translate','translation','translator','transmission','transmit','transparent','transplant','transport','transportation','trap','trash','trauma','travel','traveler','tray','tread','treason','treasure','treasury','treat','treatment','treaty','tree','trek','tremble','tremendous','trench','trend','trial','triangle','tribal','tribe','tribute','trick','trickle','tricky','tricycle','trigger','trillion','trim','trinity','trio','trip','triple','triumph','trivial','trolley','troop','trophy','tropic','tropical','trot','trouble','troublesome','trough','trousers','trout','truce','truck','true','truly','trumpet','trunk','trust','truth','truthful','try','tub','tube','tuck','tuesday','tuft','tug','tuition','tulip','tumble','tumor','tuna','tune','tunnel','turban','turbine','turbulent','turf','turkey','turmoil','turn','turnip','turnover','turtle','tusk','tutor','tuxedo','tv','tweed','tweezers','twelfth','twelve','twenty','twice','twig','twilight','twin','twine','twinkle','twirl','twist','twitch','twitter','two','type','typewriter','typhoon','typical','typically','typist','tyrant','tyre',
+    'ugly','ultimate','ultimately','umbrella','umpire','unable','unanimous','unaware','unbelievable','uncertain','uncertainty','uncle','uncomfortable','uncommon','unconscious','under','undergo','undergraduate','underground','underline','underlying','undermine','underneath','understand','understanding','undertake','underwear','undo','undoubtedly','uneasy','unemployed','unemployment','unexpected','unfair','unfamiliar','unforgettable','unfortunate','unfortunately','unfriendly','unhappy','unhealthy','uniform','unify','union','unique','unit','unite','united','unity','universal','universe','university','unjust','unkind','unknown','unless','unlike','unlikely','unlimited','unload','unlock','unlucky','unnecessary','unpleasant','unpopular','unprecedented','unpredictable','unreal','unreasonable','unrest','unsafe','unsatisfactory','unseen','unselfish','unstable','unsuccessful','unsuitable','unsure','untidy','untie','until','unusual','unusually','unveil','unwanted','unwell','unwilling','unwrap','up','update','upgrade','uphill','uphold','upkeep','uplift','upon','upper','upright','uproar','upset','upside','upstairs','upstream','uptown','upward','urban','urge','urgent','us','usage','use','used','useful','useless','user','usher','usual','usually','utensil','utility','utilize','utmost','utter','utterance','utterly',
+    'vacant','vacation','vaccinate','vaccine','vacuum','vague','vain','valentine','valiant','valid','validity','valley','valuable','value','valve','van','vandal','vane','vanilla','vanish','vanity','vapor','variable','variation','varied','variety','various','varnish','vary','vase','vast','vat','vault','veal','vector','vegetable','vegetarian','vegetation','vehicle','veil','vein','velvet','vendor','veneer','vengeance','venom','vent','ventilate','venture','venue','verb','verbal','verdict','verge','verify','vernacular','versatile','verse','version','versus','vertical','very','vessel','vest','vet','veteran','veterinarian','veto','vex','via','viable','vibrant','vibrate','vibration','vicar','vice','vicinity','vicious','victim','victor','victorious','victory','video','view','viewer','viewpoint','vigor','vigorous','vile','villa','village','villager','villain','vine','vinegar','vineyard','vintage','violate','violation','violence','violent','violently','violet','violin','violinist','viper','viral','virgin','virtual','virtually','virtue','virus','visa','viscous','visibility','visible','vision','visit','visitor','visor','visual','visualize','vital','vitamin','vivid','vocabulary','vocal','vocation','vocational','vodka','vogue','voice','void','volatile','volcanic','volcano','volleyball','volt','voltage','volume','voluntary','volunteer','vomit','vote','voter','vouch','voucher','vow','vowel','voyage','vulgar','vulnerable','vulture',
+    'wade','wafer','waffle','wag','wage','wager','wagon','wail','waist','waistcoat','wait','waiter','waitress','waive','wake','waken','walk','walker','walking','wall','wallet','wallop','wallow','wallpaper','walnut','walrus','waltz','wand','wander','wane','want','war','ward','warden','wardrobe','ware','warehouse','warfare','warily','warm','warmly','warmth','warn','warning','warp','warrant','warranty','warrior','wart','wary','wash','washer','washing','wasp','waste','wasteful','watch','watchful','watchmaker','watchman','water','watercolor','waterfall','waterfront','watermelon','waterproof','watershed','waterway','watery','watt','wave','waver','wavy','wax','way','waylay','wayside','wayward','we','weak','weaken','weakness','wealth','wealthy','wean','weapon','wear','wearisome','weary','weasel','weather','weave','weaver','web','website','wed','wedding','wedge','wednesday','weed','week','weekday','weekend','weekly','weep','weigh','weight','weightless','weird','welcome','weld','welfare','well','wellbeing','welt','west','western','westward','wet','whack','whale','wharf','what','whatever','wheat','wheel','wheelbarrow','wheelchair','wheeze','when','whenever','where','whereas','whereby','wherever','whether','whey','which','whichever','whiff','while','whim','whimper','whimsical','whine','whip','whirl','whirlpool','whirlwind','whisk','whisker','whiskey','whisper','whistle','white','whiten','whitewash','whither','whittle','whiz','who','whoever','whole','wholesale','wholesome','wholly','whom','whoop','whopper','whose','why','wick','wicked','wicker','wicket','wide','widely','widen','widespread','widow','widower','width','wield','wife','wig','wiggle','wild','wilderness','wildlife','wildly','wile','will','willful','willing','willingly','willingness','willow','wilt','wily','win','wince','winch','wind','windfall','windmill','window','windpipe','windshield','windy','wine','wing','wink','winner','winning','winnow','winter','wintry','wipe','wiper','wire','wireless','wiring','wiry','wisdom','wise','wisely','wish','wishful','wisp','wistful','wit','witch','witchcraft','with','withdraw','withdrawal','wither','withhold','within','without','withstand','witness','witty','wizard','wobble','woe','woeful','wok','wolf','woman','womanhood','womb','wombat','won','wonder','wonderful','wonderfully','wonderland','wondrous','wont','woo','wood','woodcutter','wooded','wooden','woodland','woodpecker','woodwork','woody','woof','wool','woolen','word','wording','work','workable','workbench','workbook','worker','workforce','working','workload','workman','workout','workplace','workshop','world','worldly','worldwide','worm','worn','worried','worry','worse','worsen','worship','worst','worth','worthless','worthwhile','worthy','would','wound','wounded','wove','woven','wow','wrangle','wrap','wrapper','wrapping','wrath','wreath','wreck','wreckage','wren','wrench','wrest','wrestle','wrestler','wretch','wretched','wriggle','wring','wrinkle','wrist','wristwatch','writ','write','writer','writhe','writing','written','wrong','wrongdoer','wrongful','wrongly','wrote','wrought','wrung','wry',
+    'xenophobia','xerox','xray','xylophone',
+    'yacht','yak','yam','yank','yap','yard','yardstick','yarn','yawn','yeah','year','yearly','yearn','yearning','yeast','yell','yellow','yelp','yen','yes','yesterday','yet','yew','yield','yodel','yoga','yogurt','yoke','yolk','yonder','you','young','youngster','your','yours','yourself','yourselves','youth','youthful','yowl','yule','yummy',
+    'zany','zap','zeal','zealot','zealous','zebra','zenith','zephyr','zero','zest','zigzag','zinc','zing','zip','zipper','zodiac','zombie','zone','zoo','zoologist','zoology','zoom','zucchini'
+  ];
+
+  function getFilteredEntries(query, letter) {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) {
+      if (letter === 'ALL') return DICT;
+      return DICT.filter((e) => e.letter === letter);
+    }
+
+    const exact = [];
+    const prefix = [];
+    const wordBoundary = [];
+    const containsWord = [];
+    const containsDef = [];
+    const seenWords = new Set();
+
+    for (let i = 0; i < DICT.length; i++) {
+      const e = DICT[i];
+      if (e.lower === q) {
+        exact.push(e);
+        seenWords.add(e.lower);
+      } else if (e.lower.startsWith(q)) {
+        prefix.push(e);
+        seenWords.add(e.lower);
+      } else if (e.lower.includes(' ' + q) || e.lower.includes('-' + q)) {
+        wordBoundary.push(e);
+        seenWords.add(e.lower);
+      } else if (e.lower.includes(q)) {
+        containsWord.push(e);
+        seenWords.add(e.lower);
+      } else if (e.searchBlob.includes(q)) {
+        containsDef.push(e);
+      }
+    }
+
+    // Merge matching everyday English words (e.g. typing "s" or "st" or "Student" shows student, school, study, speak, etc.!)
+    if (/^[a-zA-Z'-]+$/.test(q)) {
+      const extraPrefix = [];
+      for (let i = 0; i < COMMON_EVERYDAY_WORDS.length; i++) {
+        const w = COMMON_EVERYDAY_WORDS[i];
+        if (seenWords.has(w)) continue;
+        if (w === q) {
+          exact.unshift({ id: 'online:' + w, word: w, lower: w, pos: '', myanmar: 'Tap for English & Myanmar meaning', definition: '', isEverydaySuggestion: true });
+          seenWords.add(w);
+        } else if (w.startsWith(q)) {
+          extraPrefix.push({ id: 'online:' + w, word: w, lower: w, pos: '', myanmar: 'Tap for English & Myanmar meaning', definition: '', isEverydaySuggestion: true });
+          seenWords.add(w);
+        }
+      }
+      // Sort combined prefix list alphabetically so typing "s" lists ALL S-words cleanly from A to Z!
+      const combinedPrefix = prefix.concat(extraPrefix).sort((a, b) => a.lower.localeCompare(b.lower));
+      return exact.concat(combinedPrefix, wordBoundary, containsWord, containsDef);
+    }
+
+    return exact.concat(prefix, wordBoundary, containsWord, containsDef);
+  }
+
+  function renderDropdown() {
+    const q = state.query.trim();
+    if (!q) {
+      els.searchDropdown.classList.add('hidden');
+      state.dropdownIndex = -1;
+      return;
+    }
+
+    const matches = getFilteredEntries(q, 'ALL').slice(0, 10);
+    const hasExactOffline = DICT_MAP.has(q.toLowerCase());
+    const isEnglishQuery = /^[a-zA-Z][a-zA-Z\s'-]{0,38}$/.test(q);
+    els.searchDropdown.innerHTML = '';
+
+    // If user typed a single/exact English word not present as an exact headword in the PDF
+    // (e.g. "student", "teacher", "school"), put exact word lookup FIRST!
+    if (state.settings.onlineFallback && !hasExactOffline && isEnglishQuery) {
+      const exactItem = document.createElement('div');
+      exactItem.className = 'dropdown-item' + (state.dropdownIndex === 0 ? ' active' : '');
+      exactItem.setAttribute('role', 'option');
+      exactItem.innerHTML = `
+        <div class="dropdown-main">
+          <div class="dropdown-word">${escapeHtml(q)}</div>
+          <div class="dropdown-preview">"${escapeHtml(q)}" စကားလုံးတစ်လုံးတည်း၏ အင်္ဂလိပ် + မြန်မာ အဓိပ္ပာယ်နှင့် British အသံထွက် ကြည့်မည်</div>
+        </div>
+        <span class="dropdown-pos">Exact Word</span>
+      `;
+      exactItem.addEventListener('click', () => {
+        els.searchDropdown.classList.add('hidden');
+        lookupWordOnline(q);
+      });
+      els.searchDropdown.appendChild(exactItem);
+    }
+
+    if (matches.length === 0 && els.searchDropdown.children.length === 0) {
+      const item = document.createElement('div');
+      item.className = 'dropdown-item';
+      item.innerHTML = `
+        <div class="dropdown-main">
+          <div class="dropdown-word">Search "${escapeHtml(q)}"</div>
+          <div class="dropdown-preview">အင်္ဂလိပ် + မြန်မာ ရှာဖွေရန် နှိပ်ပါ</div>
+        </div>
+        <span class="dropdown-pos">Lookup</span>
+      `;
+      item.addEventListener('click', () => {
+        els.searchDropdown.classList.add('hidden');
+        lookupWordOnline(q);
+      });
+      els.searchDropdown.appendChild(item);
+      els.searchDropdown.classList.remove('hidden');
+      return;
+    }
+
+    const offset = (!hasExactOffline && state.settings.onlineFallback && isEnglishQuery) ? 1 : 0;
+    matches.forEach((entry, idx) => {
+      const item = document.createElement('div');
+      item.className = 'dropdown-item' + ((idx + offset) === state.dropdownIndex ? ' active' : '');
+      item.setAttribute('role', 'option');
+      const preview = entry.myanmar || entry.definition;
+      item.innerHTML = `
+        <div class="dropdown-main">
+          <div class="dropdown-word">${highlightMatch(entry.word, q)}${entry.homograph ? ` <sup>${escapeHtml(entry.homograph)}</sup>` : ''}</div>
+          <div class="dropdown-preview">${escapeHtml(preview.slice(0, 110))}</div>
+        </div>
+        ${entry.pos ? `<span class="dropdown-pos">${escapeHtml(entry.pos)}</span>` : ''}
+      `;
+      item.addEventListener('click', () => {
+        els.searchDropdown.classList.add('hidden');
+        selectEntry(entry);
+      });
+      els.searchDropdown.appendChild(item);
+    });
+
+    els.searchDropdown.classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // Online Fallback Lookup (for everyday general English words outside PDF)
+  // =========================================================================
+  async function lookupWordOnline(word) {
+    const clean = word.trim();
+    if (!clean) return;
+    if (!state.settings.onlineFallback) {
+      showToast('Online lookup is turned off in Settings.');
+      return;
+    }
+
+    els.welcomeView.classList.add('hidden');
+    els.wordDetailView.classList.remove('hidden');
+    els.wordDetailView.innerHTML = `
+      <div class="list-empty-state">
+        <h3>Searching "${escapeHtml(clean)}"...</h3>
+        <p>အင်္ဂလိပ်နှင့် မြန်မာ အဓိပ္ပာယ်များ ရှာဖွေနေပါသည်...</p>
+      </div>
+    `;
+
+    try {
+      const [dictRes, myWordRes] = await Promise.allSettled([
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(clean)}`).then((r) => (r.ok ? r.json() : null))
+      ]);
+
+      let pos = '';
+      let allPos = [];
+      let phonetic = '';
+      let defLines = [];
+      let apiExamples = [];
+      let apiSynonyms = [];
+      let apiAntonyms = [];
+
+      if (dictRes.status === 'fulfilled' && Array.isArray(dictRes.value) && dictRes.value[0]) {
+        const d0 = dictRes.value[0];
+        phonetic = d0.phonetic || (d0.phonetics && d0.phonetics.find((p) => p.text)?.text) || '';
+        const meanings = d0.meanings || [];
+        if (meanings[0]) pos = meanings[0].partOfSpeech || '';
+        allPos = meanings.map((m) => m.partOfSpeech).filter(Boolean);
+        let senseNum = 1;
+        meanings.slice(0, 3).forEach((m) => {
+          if (Array.isArray(m.synonyms)) apiSynonyms.push(...m.synonyms);
+          if (Array.isArray(m.antonyms)) apiAntonyms.push(...m.antonyms);
+          (m.definitions || []).slice(0, 2).forEach((d) => {
+            let line = `${senseNum} (${m.partOfSpeech}) ${d.definition}`;
+            if (d.example) apiExamples.push(d.example);
+            if (Array.isArray(d.synonyms)) apiSynonyms.push(...d.synonyms);
+            if (Array.isArray(d.antonyms)) apiAntonyms.push(...d.antonyms);
+            defLines.push(line);
+            senseNum++;
+          });
+        });
+      }
+
+      const fullEn = defLines.join('\n') || `General English term: ${clean}`;
+      let myHead = '';
+      if (myWordRes.status === 'fulfilled' && myWordRes.value && myWordRes.value[0]) {
+        myHead = myWordRes.value[0].map((s) => s[0]).join('');
+      }
+
+      let myDef = myHead;
+      if (defLines.length > 0) {
+        try {
+          const trRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(fullEn.slice(0, 1400))}`);
+          if (trRes.ok) {
+            const trJson = await trRes.json();
+            const translatedDef = (trJson[0] || []).map((s) => s[0]).join('');
+            myDef = myHead ? `${myHead}\n${translatedDef}` : translatedDef;
+          }
+        } catch {}
+      }
+
+      const relatedMatches = getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word);
+      const onlineEntry = {
+        id: 'online:' + clean.toLowerCase(),
+        word: clean,
+        lower: clean.toLowerCase(),
+        homograph: '',
+        pos,
+        allPos,
+        phonetic,
+        related: '',
+        definition: fullEn,
+        examples: apiExamples,
+        synonyms: apiSynonyms,
+        antonyms: apiAntonyms,
+        myanmar: myDef || 'မြန်မာဘာသာပြန် မရရှိနိုင်ပါ။',
+        seeAlso: relatedMatches,
+        page: 0,
+        isOnline: true
+      };
+      state.activeOnlineEntry = onlineEntry;
+      state.selectedId = onlineEntry.id;
+      if (window.innerWidth <= 768) {
+        document.body.classList.add('mobile-detail-open');
+        try { window.history.pushState({ agxWord: onlineEntry.id }, ''); } catch {}
+      }
+      renderWordDetail(onlineEntry);
+      if (state.settings.autoSpeak) speakBritish(onlineEntry.word);
+    } catch {
+      // Even when offline, show a clean single-word card so the user can STILL listen to British pronunciation of that exact word!
+      const relatedMatches = getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word);
+      const offlineWordEntry = {
+        id: 'online:' + clean.toLowerCase(),
+        word: clean,
+        lower: clean.toLowerCase(),
+        homograph: '',
+        pos: '',
+        phonetic: '',
+        related: '',
+        definition: `"${clean}" is not an exact headword in the offline Longman linguistics PDF. Connect to the internet to fetch its general English definition, or tap a related Longman term below.`,
+        myanmar: `"${clean}" စကားလုံးသည် Offline PDF ထဲတွင် သီးခြားခေါင်းစဉ်အဖြစ် မပါဝင်သေးပါ။ ယခုစကားလုံးတစ်လုံးတည်း၏ British အသံထွက်ကို Listen နှိပ်၍ ချက်ချင်းနားထောင်နိုင်ပြီး အင်တာနက်ဖွင့်ထားပါက အပြည့်အစုံ ရှာဖွေနိုင်ပါသည်။`,
+        seeAlso: relatedMatches,
+        page: 0,
+        isOnline: true
+      };
+      state.activeOnlineEntry = offlineWordEntry;
+      state.selectedId = offlineWordEntry.id;
+      if (window.innerWidth <= 768) {
+        document.body.classList.add('mobile-detail-open');
+        try { window.history.pushState({ agxWord: offlineWordEntry.id }, ''); } catch {}
+      }
+      renderWordDetail(offlineWordEntry);
+    }
+  }
+
+  // =========================================================================
+  // Rendering: Sidebar, Detail, WOTD, Featured
+  // =========================================================================
+  function buildAlphabetBar() {
+    const letters = ['ALL', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+    els.alphabetBar.innerHTML = '';
+    letters.forEach((ltr) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'alpha-btn' + (state.letter === ltr ? ' active' : '');
+      btn.textContent = ltr === 'ALL' ? 'All' : ltr;
+      btn.addEventListener('click', () => {
+        state.letter = ltr;
+        state.tab = 'browse';
+        state.listLimit = 80;
+        syncTabUI();
+        els.alphabetBar.querySelectorAll('.alpha-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderSidebarList();
+      });
+      els.alphabetBar.appendChild(btn);
+    });
+  }
+
+  function renderSidebarList() {
+    els.savedSortSelect.classList.toggle('hidden', state.tab !== 'saved');
+    els.clearHistoryQuickBtn.classList.toggle('hidden', state.tab !== 'history' || state.history.length === 0);
+
+    const sidebarPane = $('sidebarPane');
+    const isBlankHome = (state.tab === 'browse' && state.query.trim() === '');
+    if (sidebarPane) sidebarPane.classList.toggle('blank-home', isBlankHome);
+    if (els.welcomeView) els.welcomeView.classList.toggle('blank-home', isBlankHome);
+
+    // Keep home screen completely clean/empty until user types a word to search
+    if (isBlankHome) {
+      els.wordListContainer.innerHTML = '';
+      els.resultsSummary.textContent = '';
+      return;
+    }
+
+    let items = [];
+    if (state.tab === 'browse') {
+      items = getFilteredEntries(state.query, state.letter);
+      els.resultsSummary.textContent = `${items.length.toLocaleString()} result(s) for "${state.query.trim()}"`;
+    } else if (state.tab === 'saved') {
+      let savedEntries = state.saved
+        .map((s) => {
+          const found = DICT.find((d) => d.id === s.id) || s.cachedEntry;
+          return found ? { ...found, savedAt: s.savedAt } : null;
+        })
+        .filter(Boolean);
+
+      if (state.query.trim()) {
+        const q = state.query.trim().toLowerCase();
+        savedEntries = savedEntries.filter((e) => e.lower.includes(q) || (e.myanmar || '').toLowerCase().includes(q));
+      }
+      if (state.savedSort === 'az') savedEntries.sort((a, b) => a.lower.localeCompare(b.lower));
+      else if (state.savedSort === 'za') savedEntries.sort((a, b) => b.lower.localeCompare(a.lower));
+      else savedEntries.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+
+      items = savedEntries;
+      els.resultsSummary.textContent = `${items.length} saved word(s) · သိမ်းထားသော စကားလုံးများ`;
+    } else if (state.tab === 'history') {
+      items = state.history
+        .map((h) => DICT.find((d) => d.id === h.id))
+        .filter(Boolean);
+      els.resultsSummary.textContent = `${items.length} recent lookup(s)`;
+    }
+
+    const container = els.wordListContainer;
+    container.innerHTML = '';
+
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'list-empty-state';
+      if (state.tab === 'saved') {
+        empty.innerHTML = `<p>သိမ်းဆည်းထားသော စကားလုံး မရှိသေးပါ။<br/>ကြိုက်နှစ်သက်သော စကားလုံးများကို <strong>Save</strong> ခလုတ်နှိပ်၍ သိမ်းထားနိုင်ပါသည်။</p>`;
+      } else if (state.tab === 'history') {
+        empty.innerHTML = `<p>မကြာသေးမီ ရှာဖွေထားသော စကားလုံး မရှိသေးပါ။</p>`;
+      } else {
+        empty.innerHTML = `
+          <p>"${escapeHtml(state.query)}" ကို Offline PDF အဘိဓာန်ထဲတွင် မတွေ့ပါ။</p>
+          ${state.settings.onlineFallback && state.query.trim() ? `<button type="button" class="primary-btn" id="inlineOnlineBtn">Search Online (အွန်လိုင်း ရှာမည်)</button>` : ''}
+        `;
+      }
+      container.appendChild(empty);
+      const inlineBtn = $('inlineOnlineBtn');
+      if (inlineBtn) inlineBtn.addEventListener('click', () => lookupWordOnline(state.query));
+      return;
+    }
+
+    const visible = items.slice(0, state.listLimit);
+    const frag = document.createDocumentFragment();
+
+    // In browse tab, if user searched an exact English word not already first in results, show top exact-word row
+    const trimmedQ = state.query.trim();
+    const alreadyHasExact = items.length > 0 && items[0].lower === trimmedQ.toLowerCase();
+    if (state.tab === 'browse' && trimmedQ && !alreadyHasExact && /^[a-zA-Z][a-zA-Z\s'-]{0,38}$/.test(trimmedQ)) {
+      const exactRow = document.createElement('div');
+      exactRow.className = 'word-list-item' + (state.selectedId === ('online:' + trimmedQ.toLowerCase()) ? ' selected' : '');
+      exactRow.innerHTML = `
+        <div class="wli-content">
+          <div class="wli-top">
+            <span class="wli-word">${escapeHtml(trimmedQ)}</span>
+            <span class="wli-pos">Exact Word</span>
+          </div>
+          <div class="wli-my">"${escapeHtml(trimmedQ)}" စကားလုံးတစ်လုံးတည်း ရှာရန်နှင့် British အသံထွက် နားထောင်ရန် နှိပ်ပါ</div>
+        </div>
+        <div class="wli-actions">
+          <button type="button" class="wli-icon-btn wli-speak" title="Pronounce ${escapeHtml(trimmedQ)} (British UK)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+      exactRow.addEventListener('click', (ev) => {
+        if (ev.target.closest('.wli-speak')) {
+          ev.stopPropagation();
+          speakBritish(trimmedQ);
+          return;
+        }
+        lookupWordOnline(trimmedQ);
+      });
+      frag.appendChild(exactRow);
+    }
+
+    visible.forEach((entry) => {
+      const saved = isWordSaved(entry.id);
+      const row = document.createElement('div');
+      row.className = 'word-list-item' + (state.selectedId === entry.id ? ' selected' : '');
+      row.setAttribute('role', 'listitem');
+
+      const preview = entry.myanmar || entry.definition;
+      row.innerHTML = `
+        <div class="wli-content">
+          <div class="wli-top">
+            <span class="wli-word">${state.query ? highlightMatch(entry.word, state.query) : escapeHtml(entry.word)}</span>
+            ${entry.homograph ? `<span class="wli-homograph">${escapeHtml(entry.homograph)}</span>` : ''}
+            ${entry.pos ? `<span class="wli-pos">${escapeHtml(entry.pos)}</span>` : ''}
+          </div>
+          <div class="wli-my">${escapeHtml(preview.slice(0, 120))}</div>
+        </div>
+        <div class="wli-actions">
+          <button type="button" class="wli-icon-btn wli-speak" title="British pronunciation (en-GB)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </button>
+          <button type="button" class="wli-icon-btn wli-save ${saved ? 'saved' : ''}" title="${saved ? 'Remove from Saved' : 'Save word'}">
+            <svg viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('.wli-speak')) {
+          ev.stopPropagation();
+          speakBritish(entry.word);
+          return;
+        }
+        if (ev.target.closest('.wli-save')) {
+          ev.stopPropagation();
+          if (entry.isEverydaySuggestion) {
+            lookupWordOnline(entry.word);
+          } else {
+            toggleSaveWord(entry);
+          }
+          return;
+        }
+        if (entry.isEverydaySuggestion) {
+          els.searchInput.value = entry.word;
+          state.query = entry.word;
+          lookupWordOnline(entry.word);
+        } else {
+          selectEntry(entry);
+        }
+      });
+
+      frag.appendChild(row);
+    });
+
+    container.appendChild(frag);
+
+    if (items.length > state.listLimit) {
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'load-more-btn';
+      moreBtn.textContent = `Show more (${(items.length - state.listLimit).toLocaleString()} remaining)`;
+      moreBtn.addEventListener('click', () => {
+        state.listLimit += 100;
+        renderSidebarList();
+      });
+      container.appendChild(moreBtn);
+    }
+  }
+
+  function selectEntry(entry) {
+    if (!entry) return;
+    state.selectedId = entry.id;
+    state.activeOnlineEntry = entry.isOnline ? entry : null;
+    if (!entry.isOnline) addToHistory(entry);
+    renderWordDetail(entry);
+    renderSidebarList();
+    if (state.settings.autoSpeak) {
+      const qClean = (state.query || '').trim();
+      const target = (qClean && /^[a-zA-Z'-]+$/.test(qClean) && entry.lower.includes(qClean.toLowerCase())) ? qClean : entry.word;
+      speakBritish(target, els.wordDetailView.querySelector('#detailSpeakBtn'));
+    }
+    if (window.innerWidth <= 768) {
+      document.body.classList.add('mobile-detail-open');
+      try { window.history.pushState({ agxWord: entry.id }, ''); } catch {}
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (window.innerWidth <= 960) {
+      els.wordDetailView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function renderWordDetail(entry) {
+    els.welcomeView.classList.add('hidden');
+    els.wordDetailView.classList.remove('hidden');
+
+    const saved = isWordSaved(entry.id);
+    const posKey = (entry.pos || '').split(/[\s/,]/)[0].toLowerCase();
+    const posMy = POS_MYANMAR[posKey] || '';
+    const dm = state.settings.displayMode;
+    const showEn = dm !== 'my-only';
+    const showMy = dm !== 'en-only';
+    const stackClass = dm === 'my-first' ? 'explanations-stack myanmar-first' : 'explanations-stack';
+
+    const enHtml = formatEnglishDefinition(entry.definition);
+    const myHtml = formatMyanmarDefinition(entry.myanmar);
+    const allExList = getBasicExamplesForEntry(entry);
+    const matchedPosKeys = detectEntryPosKeys(entry);
+    const activePosKey = matchedPosKeys[0] || 'noun';
+
+    // "Did you mean...?" helper if user typed a small typo like "Tescher" -> "teacher"
+    let didYouMeanHtml = '';
+    let dymSuggestion = '';
+    if (entry.isOnline && entry.definition.startsWith('General English term:')) {
+      dymSuggestion = findSpellingSuggestion(entry.word);
+      if (dymSuggestion) {
+        didYouMeanHtml = `
+          <div class="did-you-mean-box">
+            <span>Did you mean (စာလုံးပေါင်း ပြင်ရှာမလား):</span>
+            <button type="button" class="dym-btn" id="dymJumpBtn">${escapeHtml(dymSuggestion)}</button>
+          </div>
+        `;
+      }
+    }
+
+    const renderPosDetailInner = (posKey) => {
+      const item = EIGHT_PARTS_OF_SPEECH.find((p) => p.key === posKey) || EIGHT_PARTS_OF_SPEECH[0];
+      const isMatch = matchedPosKeys.includes(item.key);
+      return `
+        <h4 class="pos8-detail-title">${item.name} (${item.my})${isMatch ? ` &mdash; "${escapeHtml(entry.word)}" ၏ ဝါစင်္ဂ` : ''}</h4>
+        <p class="pos8-detail-en">${escapeHtml(item.defEn)}</p>
+        <p class="pos8-detail-my">${escapeHtml(item.defMy)}</p>
+        <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">Word Functions &middot; စကားလုံး၏ လုပ်ဆောင်ချက်များ</div>
+        <ul class="function-list">
+          ${item.functions.map((fn) => `
+            <li class="function-item">
+              <div class="function-item-head">${escapeHtml(fn.role)} <span>(${escapeHtml(fn.roleMy)})</span></div>
+              <p class="function-item-desc">${escapeHtml(fn.desc)}</p>
+              <p class="function-item-ex">Example: "${escapeHtml(fn.ex)}"</p>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    };
+
+    const pos8CardHtml = `
+      <section class="pos8-card">
+        <div class="card-label-row" style="margin-bottom:4px;">
+          <span class="lang-pill en-pill">8 Parts of Speech &amp; Word Functions</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-myanmar);">ဝါစင်္ဂ ၈ မျိုးနှင့် လုပ်ဆောင်ချက်</span>
+        </div>
+        <div class="pos8-grid" id="pos8Grid">
+          ${EIGHT_PARTS_OF_SPEECH.map((p) => {
+            const isMatched = matchedPosKeys.includes(p.key);
+            const isSelected = p.key === activePosKey;
+            return `
+              <button type="button" class="pos8-chip ${isMatched ? 'matched' : ''} ${isSelected ? 'selected' : ''}" data-pos8-key="${p.key}">
+                <strong>${p.name}</strong>
+                <small>${p.my}</small>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div class="pos8-detail-box" id="pos8DetailBox">
+          ${renderPosDetailInner(activePosKey)}
+        </div>
+      </section>
+    `;
+
+    const renderExRow = (sentence, idx) => `
+      <div class="example-item">
+        <div class="example-text-wrap">
+          <p class="example-en">${highlightExampleWord(sentence, entry.word)}</p>
+          <p class="example-my hidden" data-ex-my="${idx}"></p>
+        </div>
+        <button type="button" class="example-speak-btn" data-ex-speak="${idx}" title="Listen to this example">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+      </div>
+    `;
+    const expandedWf = buildExpandedWordFunctions(entry, activePosKey);
+    const wfBlockHtml = `
+      <div class="word-functions-block">
+        <div class="wf-header">
+          <div class="wf-title">Word Functions &amp; Detailed Definitions <span>စကားလုံး၏ အကျယ် လုပ်ဆောင်ချက်များ</span></div>
+        </div>
+        <div class="wf-overview-box">
+          <p class="wf-overview-en">${escapeHtml(expandedWf.overviewEn)}</p>
+          <p class="wf-overview-my">${escapeHtml(expandedWf.overviewMy)}</p>
+        </div>
+        ${(expandedWf.forms.length > 0 || expandedWf.synonyms.length > 0 || expandedWf.collocations.length > 0) ? `
+          <div class="wf-meta-chips">
+            ${expandedWf.forms.map((f) => `<span class="wf-chip">${escapeHtml(f)}</span>`).join('')}
+            ${expandedWf.synonyms.map((s) => `<span class="wf-chip syn">Syn: ${escapeHtml(s)}</span>`).join('')}
+            ${expandedWf.collocations.map((c) => `<span class="wf-chip">${escapeHtml(c)}</span>`).join('')}
+          </div>
+        ` : ''}
+        <div class="wf-card-list">
+          ${expandedWf.roles.map((r, ri) => `
+            <div class="wf-card">
+              <div class="wf-card-top">
+                <div class="wf-card-role">${escapeHtml(r.role)} <small>(${escapeHtml(r.roleMy)})</small></div>
+                <span class="wf-pattern-pill">${escapeHtml(r.pattern)}</span>
+              </div>
+              <p class="wf-desc-en">${escapeHtml(r.descEn)}</p>
+              <p class="wf-desc-my">${escapeHtml(r.descMy)}</p>
+              <div class="wf-example-line">
+                <span>${highlightExampleWord(r.ex, entry.word)}</span>
+                <button type="button" class="example-speak-btn" data-wf-speak="${ri}" title="Listen to example">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const examplesHtml = allExList.length > 0 ? `
+      <div class="examples-block">
+        <div class="examples-header">
+          <div class="examples-title">Example Sentences <span class="ex-my-sub">ဥပမာ ဝါကျများ</span></div>
+          <div class="card-mini-actions">
+            <button type="button" class="mini-action-btn" id="translateExamplesBtn">🇲🇲 Translate</button>
+            <button type="button" class="mini-action-btn" id="readAllExamplesBtn">🔊 Read All</button>
+          </div>
+        </div>
+        <div class="example-list">
+          ${allExList.map((s, i) => renderExRow(s, i)).join('')}
+        </div>
+      </div>
+    ` : '';
+    const validRefs = (entry.seeAlso || []).filter((ref) => ref && ref.trim().length > 1);
+    const userNote = state.notes[entry.id] || '';
+
+    // Determine exact single word to pronounce:
+    // If user searched a specific single English word (e.g. "student" or "teacher") and opened a compound phrase containing it,
+    // pronounce ONLY that searched single word! Otherwise pronounce the entry's headword (first word/headword).
+    const qClean = (state.query || '').trim();
+    const isSingleQueryMatch = qClean && /^[a-zA-Z'-]+$/.test(qClean) && entry.lower.includes(qClean.toLowerCase()) && entry.lower !== qClean.toLowerCase();
+    const primarySpeakTarget = isSingleQueryMatch ? qClean : entry.word;
+
+    els.wordDetailView.innerHTML = `
+      <div class="detail-topbar">
+        <button type="button" class="mobile-back-btn" id="mobileBackBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Back (နောက်သို့)</span>
+        </button>
+        <span class="source-badge ${entry.isOnline ? 'online' : ''}">
+          ${entry.isOnline ? 'Exact Word Lookup' : `Longman PDF &middot; p.${entry.page}`}
+        </span>
+        <button type="button" class="mini-action-btn" id="detailHomeBtn">
+          Home &middot; ပင်မစာမျက်နှာ
+        </button>
+      </div>
+
+      <div class="headword-block">
+        <div class="headword-title-wrap">
+          <h2 class="headword-title">
+            ${escapeHtml(entry.word)}
+            ${entry.homograph ? `<span class="headword-homograph" title="Homograph ${escapeHtml(entry.homograph)}">${escapeHtml(entry.homograph)}</span>` : ''}
+          </h2>
+          <div class="headword-meta">
+            ${entry.pos ? `<span class="pos-pill">${escapeHtml(entry.pos)}${posMy ? ` <span class="pos-my">&middot; ${posMy}</span>` : ''}</span>` : ''}
+            ${entry.phonetic ? `<span class="phonetic-pill">${escapeHtml(entry.phonetic)}</span>` : ''}
+            ${entry.related ? `<span class="related-pill">${escapeHtml(entry.related)}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="voice-profile-panel">
+          <div class="voice-profile-row">
+            <button type="button" id="detailSpeakUkBtn" class="speak-btn" title="Listen in British English (UK)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span>${isSingleQueryMatch ? `"${escapeHtml(primarySpeakTarget)}"` : 'British'}</span>
+              <span class="uk-flag-tag">UK</span>
+            </button>
+
+            <button type="button" id="detailSpeakUsBtn" class="speak-btn us-btn" title="Listen in American English (USA)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span>${isSingleQueryMatch ? `"${escapeHtml(primarySpeakTarget)}"` : 'American'}</span>
+              <span class="uk-flag-tag">USA</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="${stackClass}">
+        ${showEn ? `
+          <section class="explanation-card english-card">
+            <div class="card-label-row">
+              <span class="lang-pill en-pill">English Explanation</span>
+              <div class="card-mini-actions">
+                <button type="button" class="mini-action-btn" id="speakEnUkBtn" title="Read explanation in British voice">🔊 UK</button>
+                <button type="button" class="mini-action-btn" id="speakEnUsBtn" title="Read explanation in American voice">🔊 USA</button>
+                <button type="button" class="mini-action-btn" id="copyEnBtn">Copy</button>
+              </div>
+            </div>
+            ${didYouMeanHtml}
+            <div class="english-body">${enHtml}</div>
+            ${examplesHtml}
+            ${wfBlockHtml}
+          </section>
+        ` : ''}
+
+        ${showMy ? `
+          <section class="explanation-card myanmar-card">
+            <div class="card-label-row">
+              <span class="lang-pill my-pill">မြန်မာလို အဓိပ္ပာယ် ရှင်းလင်းချက်</span>
+              <div class="card-mini-actions">
+                <button type="button" class="mini-action-btn" id="copyMyBtn">Copy မြန်မာ</button>
+                <button type="button" class="mini-action-btn" id="copyBothBtn">Copy Both</button>
+              </div>
+            </div>
+            <div class="myanmar-body">${myHtml}</div>
+          </section>
+        ` : ''}
+      </div>
+
+      <div style="margin-top:18px;">
+        ${pos8CardHtml}
+      </div>
+
+      ${saved ? `
+        <div class="note-card">
+          <label for="personalNoteInput">Personal Study Note &middot; ကိုယ်ပိုင်မှတ်စု</label>
+          <textarea id="personalNoteInput" class="note-textarea" placeholder="Add your own example or note for this saved word... (မှတ်စုရေးရန်)">${escapeHtml(userNote)}</textarea>
+        </div>
+      ` : ''}
+
+      ${state.settings.showCrossRef && validRefs.length > 0 ? `
+        <div class="crossref-section">
+          <h3 class="crossref-title">Related Terms &middot; ဆက်စပ်စကားလုံးများ (See Also)</h3>
+          <div class="crossref-chips">
+            ${validRefs.map((ref) => `<button type="button" class="crossref-chip" data-ref="${escapeHtml(ref)}">${escapeHtml(ref)}</button>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    // Wire Detail View interactions
+    const mobBackBtn = $('mobileBackBtn');
+    if (mobBackBtn) {
+      mobBackBtn.addEventListener('click', () => {
+        document.body.classList.remove('mobile-detail-open');
+      });
+    }
+    $('detailHomeBtn').addEventListener('click', showHomeView);
+    const speakUkBtn = $('detailSpeakUkBtn');
+    const speakUsBtn = $('detailSpeakUsBtn');
+    speakUkBtn.addEventListener('click', () => {
+      state.settings.voiceAccent = 'uk';
+      saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+      speakBritish(primarySpeakTarget, speakUkBtn, 'uk', state.settings.voiceGender);
+    });
+    speakUsBtn.addEventListener('click', () => {
+      state.settings.voiceAccent = 'us';
+      saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+      speakBritish(primarySpeakTarget, speakUsBtn, 'us', state.settings.voiceGender);
+    });
+
+    syncDrawerCurrentWordSave(entry);
+
+    const dymBtn = $('dymJumpBtn');
+    if (dymBtn && dymSuggestion) {
+      dymBtn.addEventListener('click', () => {
+        els.searchInput.value = dymSuggestion;
+        state.query = dymSuggestion;
+        const off = DICT_MAP.get(dymSuggestion.toLowerCase());
+        if (off) selectEntry(off);
+        else lookupWordOnline(dymSuggestion);
+      });
+    }
+
+    const speakEnUkBtn = $('speakEnUkBtn');
+    if (speakEnUkBtn) {
+      speakEnUkBtn.addEventListener('click', () => speakBritish(entry.definition, speakUkBtn, 'uk', state.settings.voiceGender));
+    }
+    const speakEnUsBtn = $('speakEnUsBtn');
+    if (speakEnUsBtn) {
+      speakEnUsBtn.addEventListener('click', () => speakBritish(entry.definition, speakUsBtn, 'us', state.settings.voiceGender));
+    }
+
+    // Wire 8 Parts of Speech interactive chips
+    const pos8Grid = $('pos8Grid');
+    const pos8Box = $('pos8DetailBox');
+    if (pos8Grid && pos8Box) {
+      pos8Grid.querySelectorAll('[data-pos8-key]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const k = chip.dataset.pos8Key;
+          pos8Grid.querySelectorAll('[data-pos8-key]').forEach((c) => c.classList.toggle('selected', c.dataset.pos8Key === k));
+          pos8Box.innerHTML = renderPosDetailInner(k);
+        });
+      });
+    }
+
+    // Wire individual example sentence speaker buttons, Read All, and Myanmar translation
+    els.wordDetailView.querySelectorAll('[data-wf-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ri = Number(btn.dataset.wfSpeak);
+        const roleObj = expandedWf.roles[ri];
+        if (roleObj && roleObj.ex) speakBritish(roleObj.ex, null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    });
+
+    els.wordDetailView.querySelectorAll('[data-ex-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.exSpeak);
+        const sentence = allExList[idx];
+        if (sentence) speakBritish(sentence, null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    });
+
+    const readAllExBtn = $('readAllExamplesBtn');
+    if (readAllExBtn) {
+      readAllExBtn.addEventListener('click', () => {
+        speakBritish(allExList.join(' '), null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    }
+
+    const trExBtn = $('translateExamplesBtn');
+    if (trExBtn) {
+      trExBtn.addEventListener('click', async () => {
+        trExBtn.textContent = 'Translating...';
+        try {
+          const joined = allExList.join('\n');
+          const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(joined)}`);
+          if (!res.ok) throw new Error('net');
+          const data = await res.json();
+          const full = (data[0] || []).map((s) => s[0]).join('');
+          const lines = full.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+          lines.forEach((ln, i) => {
+            const targetEl = els.wordDetailView.querySelector(`[data-ex-my="${i}"]`);
+            if (targetEl) {
+              targetEl.textContent = ln;
+              targetEl.classList.remove('hidden');
+            }
+          });
+          trExBtn.textContent = '🇲🇲 ပြန်ပြီး';
+        } catch {
+          trExBtn.textContent = '🇲🇲 မြန်မာပြန်';
+          showToast('ဥပမာဝါကျများ ဘာသာပြန်ရန် အင်တာနက်ဖွင့်ထားပေးပါ။');
+        }
+      });
+    }
+    const copyEnBtn = $('copyEnBtn');
+    if (copyEnBtn) copyEnBtn.addEventListener('click', () => copyToClipboard(`${entry.word} (${entry.pos})\n${entry.definition}`, 'English explanation copied!'));
+    const copyMyBtn = $('copyMyBtn');
+    if (copyMyBtn) copyMyBtn.addEventListener('click', () => copyToClipboard(`${entry.word}\n${entry.myanmar}`, 'မြန်မာရှင်းလင်းချက် ကူးယူပြီးပါပြီ!'));
+    const copyBothBtn = $('copyBothBtn');
+    if (copyBothBtn) {
+      copyBothBtn.addEventListener('click', () =>
+        copyToClipboard(`${entry.word} (${entry.pos})\n\n[English]\n${entry.definition}\n\n[မြန်မာ]\n${entry.myanmar}`, 'English + Myanmar copied!')
+      );
+    }
+
+    const noteInput = $('personalNoteInput');
+    if (noteInput) {
+      noteInput.addEventListener('input', () => {
+        state.notes[entry.id] = noteInput.value;
+        saveStorage(STORAGE_KEYS.NOTES, state.notes);
+      });
+    }
+
+    els.wordDetailView.querySelectorAll('.crossref-chip').forEach((chip) => {
+      chip.addEventListener('click', () => jumpToTerm(chip.dataset.ref));
+    });
+  }
+
+  function jumpToTerm(term) {
+    const clean = (term || '').trim().toLowerCase();
+    if (!clean) return;
+    let found = DICT_MAP.get(clean);
+    if (!found) {
+      found = DICT.find((e) => e.lower.startsWith(clean)) || DICT.find((e) => e.lower.includes(clean));
+    }
+    if (found) {
+      selectEntry(found);
+    } else {
+      els.searchInput.value = term;
+      state.query = term;
+      els.clearSearchBtn.classList.remove('hidden');
+      renderSidebarList();
+      showToast(`"${term}" ကို ရှာဖွေပေးထားပါသည်။`);
+    }
+  }
+
+  function renderWordOfTheDay() {
+    if (DICT.length === 0) return;
+    const rich = DICT.filter((e) => e.definition.length > 100 && e.myanmar.length > 40);
+    const pool = rich.length > 0 ? rich : DICT;
+    const daySeed = Math.floor(Date.now() / 86400000);
+    const wotd = pool[daySeed % pool.length];
+
+    els.wotdCard.innerHTML = `
+      <div class="wotd-eyebrow">Word of the Day &middot; ယနေ့စကားလုံး</div>
+      <div class="wotd-header">
+        <h3 class="wotd-word" id="wotdWordTitle">${escapeHtml(wotd.word)} <span class="wli-pos">${escapeHtml(wotd.pos)}</span></h3>
+        <div class="word-actions">
+          <button type="button" class="secondary-btn" id="wotdSpeakBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span>Listen (UK)</span>
+          </button>
+          <button type="button" class="primary-btn" id="wotdOpenBtn">Read Full Detail</button>
+        </div>
+      </div>
+      <p class="wotd-en">${escapeHtml(wotd.definition.slice(0, 260))}${wotd.definition.length > 260 ? '...' : ''}</p>
+      <div class="wotd-my">${escapeHtml((wotd.myanmar || '').slice(0, 320))}${(wotd.myanmar || '').length > 320 ? '...' : ''}</div>
+    `;
+
+    $('wotdWordTitle').addEventListener('click', () => selectEntry(wotd));
+    $('wotdOpenBtn').addEventListener('click', () => selectEntry(wotd));
+    $('wotdSpeakBtn').addEventListener('click', () => speakBritish(wotd.word));
+  }
+
+  function renderFeaturedWords() {
+    els.featuredChips.innerHTML = '';
+    FEATURED_WORDS.forEach((w) => {
+      const entry = DICT_MAP.get(w.toLowerCase());
+      if (!entry) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'featured-chip';
+      btn.innerHTML = `
+        <strong>${escapeHtml(entry.word)}</strong>
+        <span>${escapeHtml((entry.myanmar || entry.definition).slice(0, 55))}</span>
+      `;
+      btn.addEventListener('click', () => selectEntry(entry));
+      els.featuredChips.appendChild(btn);
+    });
+  }
+
+  function renderStats() {
+    els.statTotalWords.textContent = DICT.length.toLocaleString();
+    els.statSavedWords.textContent = state.saved.length.toLocaleString();
+    els.savedCountBadge.textContent = state.saved.length;
+    els.sidebarSavedCount.textContent = state.saved.length;
+    if (els.mobSavedBadge) {
+      els.mobSavedBadge.textContent = state.saved.length;
+      els.mobSavedBadge.classList.toggle('hidden', state.saved.length === 0);
+    }
+  }
+
+  function showHomeView() {
+    state.selectedId = null;
+    document.body.classList.remove('mobile-detail-open');
+    els.wordDetailView.classList.add('hidden');
+    els.welcomeView.classList.remove('hidden');
+    renderSidebarList();
+  }
+
+  // =========================================================================
+  // Saved Words & Search History
+  // =========================================================================
+  function isWordSaved(id) {
+    return state.saved.some((s) => s.id === id);
+  }
+
+  function toggleSaveWord(entry) {
+    const idx = state.saved.findIndex((s) => s.id === entry.id);
+    if (idx >= 0) {
+      state.saved.splice(idx, 1);
+      showToast(`"${entry.word}" ကို သိမ်းဆည်းမှုမှ ဖယ်ရှားပြီးပါပြီ။`);
+    } else {
+      const record = { id: entry.id, word: entry.word, savedAt: Date.now() };
+      if (entry.isOnline) record.cachedEntry = entry;
+      state.saved.unshift(record);
+      showToast(`"${entry.word}" ကို သိမ်းဆည်းပြီးပါပြီ။ ★`);
+    }
+    saveStorage(STORAGE_KEYS.SAVED, state.saved);
+    renderStats();
+    renderSidebarList();
+    if (state.selectedId === entry.id) renderWordDetail(entry);
+  }
+
+  function addToHistory(entry) {
+    state.history = state.history.filter((h) => h.id !== entry.id);
+    state.history.unshift({ id: entry.id, word: entry.word, ts: Date.now() });
+    if (state.history.length > 60) state.history.length = 60;
+    saveStorage(STORAGE_KEYS.HISTORY, state.history);
+  }
+
+  // =========================================================================
+  // Settings Management
+  // =========================================================================
+  function applySettingsToDOM() {
+    const s = state.settings;
+    document.documentElement.setAttribute('data-theme', s.theme);
+    document.documentElement.setAttribute('data-font-size', s.fontSize);
+
+    // Quick theme icon
+    const isDark = s.theme === 'dark';
+    els.themeIconSun.classList.toggle('hidden', !isDark);
+    els.themeIconMoon.classList.toggle('hidden', isDark);
+    if (els.drawerThemeLabel) {
+      els.drawerThemeLabel.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    }
+
+    // Modal controls sync
+    els.speechRateRange.value = s.speechRate;
+    els.speechRateVal.textContent = Number(s.speechRate).toFixed(2) + 'x';
+    els.speechPitchRange.value = s.speechPitch;
+    els.speechPitchVal.textContent = Number(s.speechPitch).toFixed(2);
+    els.autoSpeakToggle.checked = !!s.autoSpeak;
+    els.displayModeSelect.value = s.displayMode;
+    els.showCrossRefToggle.checked = !!s.showCrossRef;
+    els.onlineFallbackToggle.checked = !!s.onlineFallback;
+
+    els.themeSegmented.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.themeChoice === s.theme);
+    });
+    els.fontSizeSegmented.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.fontChoice === s.fontSize);
+    });
+    if (els.accentSegmented) {
+      els.accentSegmented.querySelectorAll('button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.accentChoice === (s.voiceAccent || 'uk'));
+      });
+    }
+    if (els.genderSegmented) {
+      els.genderSegmented.querySelectorAll('button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.genderChoice === (s.voiceGender || 'female'));
+      });
+    }
+    if (els.drawerGenderGroup) {
+      els.drawerGenderGroup.querySelectorAll('[data-drawer-gender]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.drawerGender === (s.voiceGender || 'female'));
+      });
+    }
+  }
+
+  function getActiveEntry() {
+    if (state.selectedId === null) return null;
+    if (state.activeOnlineEntry && state.activeOnlineEntry.id === state.selectedId) return state.activeOnlineEntry;
+    return DICT.find((d) => d.id === state.selectedId) || null;
+  }
+
+  function syncDrawerCurrentWordSave(entry) {
+    if (!els.drawerSaveCurrentBtn) return;
+    const active = entry || getActiveEntry();
+    if (!active) {
+      els.drawerSaveCurrentBtn.classList.add('hidden');
+      return;
+    }
+    const saved = isWordSaved(active.id);
+    els.drawerSaveCurrentBtn.classList.remove('hidden');
+    els.drawerSaveCurrentBtn.classList.toggle('saved', saved);
+    els.drawerSaveCurrentTitle.textContent = saved ? `Saved "${active.word}" ★` : `Save "${active.word}"`;
+    els.drawerSaveCurrentSub.textContent = saved ? 'သိမ်းဆည်းပြီး (နှိပ်၍ ဖယ်ရှားနိုင်သည်)' : 'လက်ရှိစကားလုံးကို သိမ်းမည်';
+  }
+
+  function findSpellingSuggestion(input) {
+    const q = (input || '').trim().toLowerCase();
+    if (!q || q.length < 3) return '';
+    const pool = [...Object.keys(CURATED_EXAMPLES), ...FEATURED_WORDS, 'english', 'myanmar', 'dictionary', 'education', 'university', 'college', 'reading', 'writing', 'speaking', 'listening', 'sentence', 'question', 'answer', 'meaning', 'example', 'practice', 'respect', 'success', 'knowledge', 'people', 'water', 'mother', 'father', 'happy', 'beautiful'];
+    let best = '';
+    let bestDist = 3;
+    const dist = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      return dp[m][n];
+    };
+    for (let i = 0; i < pool.length; i++) {
+      const cand = pool[i];
+      if (cand === q) return '';
+      const d = dist(q, cand);
+      if (d < bestDist) { bestDist = d; best = cand; }
+    }
+    return bestDist <= 2 ? best : '';
+  }
+
+  function updateSetting(key, value) {
+    state.settings[key] = value;
+    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+    applySettingsToDOM();
+    if (state.selectedId !== null) {
+      const current = state.activeOnlineEntry || DICT.find((d) => d.id === state.selectedId);
+      if (current) renderWordDetail(current);
+    }
+  }
+
+  function openDrawer() {
+    syncDrawerCurrentWordSave();
+    applySettingsToDOM();
+    els.navDrawer.classList.add('open');
+    els.navDrawer.setAttribute('aria-hidden', 'false');
+    els.navDrawerBackdrop.classList.remove('hidden');
+    if (els.menuToggleBtn) els.menuToggleBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeDrawer() {
+    els.navDrawer.classList.remove('open');
+    els.navDrawer.setAttribute('aria-hidden', 'true');
+    els.navDrawerBackdrop.classList.add('hidden');
+    if (els.menuToggleBtn) els.menuToggleBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function closeToolModal() {
+    els.toolModal.classList.add('hidden');
+  }
+
+  function openToolModal(title, subtitle, bodyHtml) {
+    els.toolModalTitle.innerHTML = title;
+    els.toolModalSub.textContent = subtitle || '';
+    els.toolModalBody.innerHTML = bodyHtml;
+    els.toolModal.classList.remove('hidden');
+  }
+
+  function handleDrawerAction(action) {
+    closeDrawer();
+    if (action === 'dictionary') {
+      document.body.classList.remove('mobile-detail-open');
+      state.tab = 'browse';
+      state.letter = 'ALL';
+      state.listLimit = 80;
+      syncTabUI();
+      renderSidebarList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'recent') {
+      document.body.classList.remove('mobile-detail-open');
+      state.tab = 'history';
+      syncTabUI();
+      renderSidebarList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'favorite') {
+      document.body.classList.remove('mobile-detail-open');
+      state.tab = 'saved';
+      syncTabUI();
+      renderSidebarList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'settings') {
+      openSettings();
+    } else if (action === 'fix-text') {
+      openFixMyTextModal();
+    } else if (action === 'context-meaning') {
+      openMeaningInContextModal();
+    } else if (action === 'feedback') {
+      openFeedbackModal();
+    } else if (action === 'about') {
+      openAboutModal();
+    } else if (action === 'restore') {
+      openRestoreModal();
+    } else if (action === 'faq') {
+      openFaqModal();
+    }
+  }
+
+  // ---- 1. Fix my text ----
+  const COMMON_TYPOS = {
+    teh: 'the', recieve: 'receive', beleive: 'believe', seperate: 'separate',
+    definately: 'definitely', occured: 'occurred', grammer: 'grammar',
+    langauge: 'language', studnet: 'student', techer: 'teacher', becuase: 'because',
+    freind: 'friend', tommorow: 'tomorrow', untill: 'until', wich: 'which',
+    thier: 'their', alot: 'a lot', dont: "don't", cant: "can't", wont: "won't",
+    doesnt: "doesn't", didnt: "didn't", isnt: "isn't", arent: "aren't",
+    wasnt: "wasn't", werent: "weren't", havent: "haven't", hasnt: "hasn't",
+    wouldnt: "wouldn't", couldnt: "couldn't", shouldnt: "shouldn't",
+    im: "I'm", ive: "I've", id: "I'd", ill: "I'll", youre: "you're", theyre: "they're"
+  };
+
+  function offlineFixEnglish(raw) {
+    let text = raw.replace(/\s+/g, ' ').replace(/\s+([.,!?;:])/g, '$1').replace(/([.,!?;:])([A-Za-z])/g, '$1 $2').trim();
+    const notes = [];
+    // Fix standalone lowercase "i"
+    if (/\bi\b/.test(text)) {
+      text = text.replace(/\bi\b/g, 'I');
+      notes.push('Capitalized standalone pronoun "I"');
+    }
+    // Fix common typos & contractions
+    text = text.replace(/\b([A-Za-z]+)\b/g, (m) => {
+      const low = m.toLowerCase();
+      if (COMMON_TYPOS[low]) {
+        const rep = COMMON_TYPOS[low];
+        const finalRep = (m[0] === m[0].toUpperCase() && rep[0] !== 'I') ? rep[0].toUpperCase() + rep.slice(1) : rep;
+        if (finalRep !== m) notes.push(`"${m}" -> "${finalRep}"`);
+        return finalRep;
+      }
+      return m;
+    });
+    // Capitalize first letter of sentences
+    text = text.replace(/(^\s*|[.!?]\s+)([a-z])/g, (_, pre, ch) => pre + ch.toUpperCase());
+    if (text && !/[.!?]$/.test(text)) text += '.';
+    return { fixed: text, notes };
+  }
+
+  function openFixMyTextModal() {
+    openToolModal(
+      'Fix my text <span class="my-inline">စာသားပြင်ဆင်ရန်</span>',
+      'Check & fix English spelling, punctuation, and grammar',
+      `
+        <textarea id="fixTextInput" class="tool-textarea" placeholder="Type or paste your English text here... (e.g. i am a studnet and i dont like grammer mistakes)"></textarea>
+        <div class="tool-btn-row">
+          <button type="button" id="runFixTextBtn" class="primary-btn">Fix My Text (ပြင်ဆင်မည်)</button>
+          <button type="button" id="fixSampleBtn" class="secondary-btn">Sample</button>
+          <button type="button" id="fixClearBtn" class="secondary-btn">Clear</button>
+        </div>
+        <div id="fixTextOutput"></div>
+      `
+    );
+
+    $('fixSampleBtn').addEventListener('click', () => {
+      $('fixTextInput').value = 'i am a studnet and my techer said i dont need to worry becuase grammer is easy';
+    });
+    $('fixClearBtn').addEventListener('click', () => {
+      $('fixTextInput').value = '';
+      $('fixTextOutput').innerHTML = '';
+    });
+    $('runFixTextBtn').addEventListener('click', async () => {
+      const raw = $('fixTextInput').value.trim();
+      if (!raw) { showToast('အင်္ဂလိပ်စာသား အရင်ရိုက်ထည့်ပါ။'); return; }
+      $('fixTextOutput').innerHTML = '<div class="tool-result-box">Checking text... (စစ်ဆေးနေပါသည်...)</div>';
+
+      let { fixed, notes } = offlineFixEnglish(raw);
+      // Try online LanguageTool grammar check if internet is available
+      try {
+        const res = await fetch('https://api.languagetool.org/v2/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'language=en-GB&text=' + encodeURIComponent(fixed)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.matches) && data.matches.length > 0) {
+            let updated = fixed;
+            const sorted = [...data.matches].sort((a, b) => b.offset - a.offset);
+            sorted.forEach((m) => {
+              if (m.replacements && m.replacements[0] && m.replacements[0].value) {
+                const orig = updated.slice(m.offset, m.offset + m.length);
+                const rep = m.replacements[0].value;
+                updated = updated.slice(0, m.offset) + rep + updated.slice(m.offset + m.length);
+                notes.push(`"${orig}" -> "${rep}" (${m.shortMessage || m.message})`);
+              }
+            });
+            fixed = updated;
+          }
+        }
+      } catch {}
+
+      let myTrans = '';
+      try {
+        const tr = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(fixed)}`);
+        if (tr.ok) {
+          const tj = await tr.json();
+          myTrans = (tj[0] || []).map((s) => s[0]).join('');
+        }
+      } catch {}
+
+      $('fixTextOutput').innerHTML = `
+        <div class="tool-result-box">
+          <strong>Corrected Text (ပြင်ဆင်ပြီးစာသား):</strong>
+          <p style="margin:8px 0 10px;font-weight:600;">${escapeHtml(fixed)}</p>
+          <div class="tool-btn-row">
+            <button type="button" id="fixListenBtn" class="primary-btn">Listen UK</button>
+            <button type="button" id="fixCopyBtn" class="secondary-btn">Copy</button>
+          </div>
+          ${notes.length > 0 ? `<div style="margin-top:10px;font-size:12.5px;color:var(--text-muted);"><strong>Changes:</strong> ${notes.map((n) => escapeHtml(n)).join(' &middot; ')}</div>` : '<div style="margin-top:8px;font-size:12.5px;color:var(--success);">Looks great! စာလုံးပေါင်းနှင့် သဒ္ဒါ ကောင်းမွန်ပါသည်။</div>'}
+        </div>
+        ${myTrans ? `<div class="tool-result-box my-box"><strong>မြန်မာဘာသာပြန်:</strong><p style="margin:6px 0 0;">${escapeHtml(myTrans)}</p></div>` : ''}
+      `;
+      $('fixListenBtn').addEventListener('click', () => speakBritish(fixed));
+      $('fixCopyBtn').addEventListener('click', () => copyToClipboard(fixed, 'Corrected text copied!'));
+    });
+  }
+
+  // ---- 2. Meaning in context ----
+  function openMeaningInContextModal() {
+    openToolModal(
+      'Meaning in context <span class="my-inline">ဝါကျအလိုက် အဓိပ္ပာယ်</span>',
+      'Paste an English sentence and tap any word to see its meaning & UK pronunciation',
+      `
+        <textarea id="ctxSentenceInput" class="tool-textarea" placeholder="Paste or type an English sentence... (e.g. Good teachers encourage fluency and accuracy in language learning.)"></textarea>
+        <div class="tool-btn-row">
+          <button type="button" id="ctxAnalyzeBtn" class="primary-btn">Analyze Sentence (ခွဲခြမ်းကြည့်မည်)</button>
+          <button type="button" id="ctxSampleBtn" class="secondary-btn">Sample</button>
+        </div>
+        <div id="ctxWordsContainer"></div>
+        <div id="ctxDetailBox"></div>
+      `
+    );
+
+    $('ctxSampleBtn').addEventListener('click', () => {
+      $('ctxSentenceInput').value = 'Good teachers encourage fluency, vocabulary, and accurate pronunciation in every student.';
+      $('ctxAnalyzeBtn').click();
+    });
+
+    $('ctxAnalyzeBtn').addEventListener('click', async () => {
+      const sentence = $('ctxSentenceInput').value.trim();
+      if (!sentence) { showToast('အင်္ဂလိပ်ဝါကျ အရင်ထည့်ပါ။'); return; }
+      const words = sentence.match(/[A-Za-z'-]+/g) || [];
+      $('ctxWordsContainer').innerHTML = `
+        <div style="margin-top:14px;font-size:12.5px;color:var(--text-muted);">Tap any word below (စကားလုံးတစ်ခုကို နှိပ်ကြည့်ပါ):</div>
+        <div class="context-words-wrap">
+          ${words.map((w) => `<button type="button" class="context-word-chip" data-w="${escapeHtml(w)}">${escapeHtml(w)}</button>`).join('')}
+        </div>
+        <div id="ctxSentenceMy" class="tool-result-box my-box hidden"></div>
+      `;
+
+      // Translate full sentence in context if online
+      fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(sentence)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((tj) => {
+          if (tj && tj[0]) {
+            const tr = tj[0].map((s) => s[0]).join('');
+            const box = $('ctxSentenceMy');
+            if (box) {
+              box.innerHTML = `<strong>ဝါကျတစ်ခုလုံး၏ မြန်မာအဓိပ္ပာယ်:</strong><p style="margin:6px 0 0;">${escapeHtml(tr)}</p>`;
+              box.classList.remove('hidden');
+            }
+          }
+        }).catch(() => {});
+
+      $('ctxWordsContainer').querySelectorAll('.context-word-chip').forEach((chip) => {
+        chip.addEventListener('click', async () => {
+          $('ctxWordsContainer').querySelectorAll('.context-word-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          const word = chip.dataset.w;
+          const offline = DICT_MAP.get(word.toLowerCase());
+          if (offline) {
+            $('ctxDetailBox').innerHTML = `
+              <div class="tool-result-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${escapeHtml(offline.word)} <span style="color:var(--accent);font-style:italic;">${escapeHtml(offline.pos)}</span></strong>
+                  <button type="button" id="ctxSpeakWordBtn" class="mini-action-btn">🔊 Listen UK</button>
+                </div>
+                <p style="margin:8px 0;">${escapeHtml(offline.definition.slice(0, 320))}</p>
+                <p style="margin:8px 0 0;font-family:var(--font-myanmar);color:var(--text-primary);">${escapeHtml(offline.myanmar)}</p>
+              </div>
+            `;
+            $('ctxSpeakWordBtn').addEventListener('click', () => speakBritish(word));
+          } else {
+            $('ctxDetailBox').innerHTML = `<div class="tool-result-box">Looking up "${escapeHtml(word)}"...</div>`;
+            let myW = '';
+            let enDef = '';
+            try {
+              const [r1, r2] = await Promise.allSettled([
+                fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`).then((r) => (r.ok ? r.json() : null)),
+                fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(word)}`).then((r) => (r.ok ? r.json() : null))
+              ]);
+              if (r1.status === 'fulfilled' && r1.value && r1.value[0]?.meanings?.[0]?.definitions?.[0]) {
+                enDef = r1.value[0].meanings[0].definitions[0].definition;
+              }
+              if (r2.status === 'fulfilled' && r2.value && r2.value[0]) {
+                myW = r2.value[0].map((s) => s[0]).join('');
+              }
+            } catch {}
+            $('ctxDetailBox').innerHTML = `
+              <div class="tool-result-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${escapeHtml(word)}</strong>
+                  <button type="button" id="ctxSpeakWordBtn" class="mini-action-btn">🔊 Listen UK</button>
+                </div>
+                ${enDef ? `<p style="margin:8px 0;">${escapeHtml(enDef)}</p>` : ''}
+                <p style="margin:8px 0 0;font-family:var(--font-myanmar);">${escapeHtml(myW || 'အင်တာနက်ချိတ်ဆက်ပြီး ကြည့်ရှုနိုင်ပါသည်။')}</p>
+              </div>
+            `;
+            $('ctxSpeakWordBtn').addEventListener('click', () => speakBritish(word));
+          }
+        });
+      });
+    });
+  }
+
+  // ---- 3. Send feedback ----
+  function openFeedbackModal() {
+    let rating = 5;
+    openToolModal(
+      'Send feedback <span class="my-inline">အကြံပြုချက် ပေးပို့ရန်</span>',
+      'Share your suggestions to improve AGX English- Myanmar Dictionary',
+      `
+        <div>
+          <label style="font-size:13px;font-weight:700;">Rating (အဆင့်သတ်မှတ်ချက်)</label>
+          <div class="star-row" id="fbStarRow">
+            ${[1,2,3,4,5].map((n) => `<button type="button" class="star-btn active" data-star="${n}">&#9733;</button>`).join('')}
+          </div>
+          <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">Your Feedback (သင့်အကြံပြုချက်)</label>
+          <textarea id="fbMessageInput" class="tool-textarea" placeholder="Write your feedback, word request, or issue here..."></textarea>
+          <div class="tool-btn-row">
+            <button type="button" id="fbSendBtn" class="primary-btn">Save &amp; Send Feedback</button>
+            <button type="button" id="fbCopyBtn" class="secondary-btn">Copy Message</button>
+          </div>
+        </div>
+      `
+    );
+
+    $('fbStarRow').querySelectorAll('.star-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rating = Number(btn.dataset.star);
+        $('fbStarRow').querySelectorAll('.star-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.star) <= rating);
+        });
+      });
+    });
+
+    $('fbSendBtn').addEventListener('click', () => {
+      const msg = $('fbMessageInput').value.trim();
+      if (!msg) { showToast('အကြံပြုချက် စာသားရေးထည့်ပေးပါ။'); return; }
+      try {
+        const list = JSON.parse(localStorage.getItem('agx_dict_feedback_v1') || '[]');
+        list.unshift({ rating, message: msg, ts: new Date().toISOString() });
+        localStorage.setItem('agx_dict_feedback_v1', JSON.stringify(list));
+      } catch {}
+      showToast('အကြံပြုချက်အတွက် ကျေးဇူးတင်ပါသည်! ★');
+      closeToolModal();
+    });
+
+    $('fbCopyBtn').addEventListener('click', () => {
+      const msg = $('fbMessageInput').value.trim();
+      if (!msg) { showToast('ကူးယူရန် စာသားမရှိသေးပါ။'); return; }
+      copyToClipboard(`[AGX Dictionary Feedback - ${rating}/5]\n${msg}`, 'Feedback copied!');
+    });
+  }
+
+  // ---- 4. About ----
+  function openAboutModal() {
+    openToolModal(
+      'About <span class="my-inline">အက်ပ်အကြောင်း</span>',
+      'AGX English- Myanmar Dictionary',
+      `
+        <div class="about-logo-center">
+          <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" />
+          <h3 style="margin:4px 0 0;">AGX English- Myanmar Dictionary</h3>
+          <span class="pos-pill">Version 1.2.0 &middot; iPhone &amp; Android</span>
+        </div>
+        <div class="tool-result-box my-box">
+          <p style="margin:0 0 8px;"><strong>AGX English- Myanmar Dictionary</strong> သည် အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British English (en-GB)</strong> အသံထွက်ဖြင့် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။</p>
+          <p style="margin:0;">&bull; Offline Entries: <strong>${DICT.length.toLocaleString()}</strong> terms (Longman Dictionary PDF)<br/>
+          &bull; Saved Favorites: <strong>${state.saved.length}</strong> word(s)<br/>
+          &bull; Voice Engine: British English (<code>en-GB / Locale.UK</code>)</p>
+        </div>
+      `
+    );
+  }
+
+  // ---- 5. Restore ----
+  function openRestoreModal() {
+    openToolModal(
+      'Restore <span class="my-inline">ဒေတာ ပြန်လည်ရယူရန်</span>',
+      'Backup, restore your saved words, or reset default settings',
+      `
+        <div class="tool-result-box">
+          <strong>Saved Words &amp; Notes Backup (သိမ်းထားသော စကားလုံးများ)</strong>
+          <p style="margin:6px 0 12px;font-size:13px;color:var(--text-muted);">Currently saved: <strong>${state.saved.length}</strong> word(s).</p>
+          <div class="tool-btn-row">
+            <button type="button" id="restoreImportBtn" class="primary-btn">Restore from Backup (JSON)</button>
+            <button type="button" id="restoreExportBtn" class="secondary-btn">Create Backup (Export)</button>
+          </div>
+        </div>
+        <div class="tool-result-box">
+          <strong>Restore Default Settings (မူလဆက်တင် ပြန်ထားရန်)</strong>
+          <p style="margin:6px 0 12px;font-size:13px;color:var(--text-muted);">Resets theme, font size, and British voice speed/pitch back to default without deleting saved words.</p>
+          <button type="button" id="restoreDefaultsBtn" class="danger-outline-btn">Restore Default Settings</button>
+        </div>
+      `
+    );
+
+    $('restoreImportBtn').addEventListener('click', () => {
+      closeToolModal();
+      els.importFileInput.click();
+    });
+    $('restoreExportBtn').addEventListener('click', () => els.exportSavedBtn.click());
+    $('restoreDefaultsBtn').addEventListener('click', () => {
+      els.resetSettingsBtn.click();
+      closeToolModal();
+    });
+  }
+
+  // ---- 6. FAQ ----
+  function openFaqModal() {
+    openToolModal(
+      'FAQ <span class="my-inline">အမေးများသော မေးခွန်းများ</span>',
+      'Frequently Asked Questions',
+      `
+        <details class="faq-item" open>
+          <summary>၁။ အင်တာနက်မရှိဘဲ Offline သုံးလို့ရပါသလား?</summary>
+          <p>ရပါသည်။ Longman PDF ထဲမှ စကားလုံးပေါင်း <strong>${DICT.length.toLocaleString()}</strong> လုံး၏ အင်္ဂလိပ် + မြန်မာ ရှင်းလင်းချက်အားလုံးနှင့် British အသံထွက်တို့ကို အင်တာနက်မလိုဘဲ Offline အပြည့်အစုံ အသုံးပြုနိုင်ပါသည်။</p>
+        </details>
+        <details class="faq-item">
+          <summary>၂။ စကားလုံးတစ်လုံးတည်း British အသံထွက် ဘယ်လိုနားထောင်မလဲ?</summary>
+          <p>Search Bar တွင် စကားလုံး (ဥပမာ Student, teacher) ရိုက်ထည့်ပြီး Search Bar ဘေးရှိ Speaker ခလုတ် (🔊) သို့မဟုတ် စကားလုံးစာမျက်နှာရှိ <strong>Listen UK</strong> ခလုတ်ကို နှိပ်ရုံဖြင့် ထိုစကားလုံးတစ်လုံးတည်းကို British English (en-GB) အသံထွက်ဖြင့် နားထောင်နိုင်ပါသည်။</p>
+        </details>
+        <details class="faq-item">
+          <summary>၃။ ကြိုက်တဲ့စကားလုံးတွေကို ဘယ်လိုသိမ်းမလဲ?</summary>
+          <p>စကားလုံးတစ်ခုချင်းစီရှိ <strong>Save (သိမ်းမည်)</strong> ခလုတ်ကို နှိပ်ပြီး သိမ်းထားနိုင်ပါသည်။ သိမ်းထားသော စကားလုံးများကို Menu (☰) → <strong>Favorite</strong> သို့မဟုတ် အောက်ခြေ <strong>သိမ်းထား</strong> Tab တွင် ပြန်လည်ကြည့်ရှုနိုင်ပါသည်။</p>
+        </details>
+        <details class="faq-item">
+          <summary>၄။ Fix my text နှင့် Meaning in context ဘာအတွက်သုံးတာလဲ?</summary>
+          <p><strong>Fix my text</strong> သည် အင်္ဂလိပ်စာ စာလုံးပေါင်းနှင့် သဒ္ဒါအမှားများကို ပြင်ဆင်ပေးပြီး <strong>Meaning in context</strong> သည် ဝါကျတစ်ကြောင်းထဲမှ မည်သည့်စကားလုံးကိုမဆို တစ်ချက်နှိပ်၍ အဓိပ္ပာယ်နှင့် အသံထွက် ချက်ချင်းကြည့်နိုင်သော လုပ်ဆောင်ချက်ဖြစ်ပါသည်။</p>
+        </details>
+        <details class="faq-item">
+          <summary>၅။ အသံအမြန်နှုန်းနဲ့ Dark Mode ဘယ်မှာပြောင်းမလဲ?</summary>
+          <p>ဘယ်ဘက်အပေါ်ရှိ မျဉ်းကြောင်း ၃ ကြောင်း (☰) → <strong>Setting</strong> ထဲတွင် Theme (Light / Sepia / Dark)၊ စာလုံးအရွယ်အစားနှင့် British Voice အမြန်နှုန်းတို့ကို စိတ်ကြိုက်ချိန်ညှိနိုင်ပါသည်။</p>
+        </details>
+      `
+    );
+  }
+
+  function openSettings() {
+    applySettingsToDOM();
+    renderVoiceDropdown();
+    els.settingsModal.classList.remove('hidden');
+  }
+
+  function closeSettings() {
+    els.settingsModal.classList.add('hidden');
+  }
+
+  function syncTabUI() {
+    document.querySelectorAll('.sidebar-tab').forEach((btn) => {
+      const active = btn.dataset.tab === state.tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (els.mobileBottomNav) {
+      els.mobileBottomNav.querySelectorAll('.mob-nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mobTab === state.tab);
+      });
+    }
+  }
+
+  // =========================================================================
+  // Events
+  // =========================================================================
+  function bindEvents() {
+    if (els.brandHomeBtn) {
+      els.brandHomeBtn.addEventListener('click', () => {
+        closeDrawer();
+        showHomeView();
+      });
+    }
+
+    // 3-line Hamburger Menu & Left Navigation Drawer
+    if (els.menuToggleBtn) els.menuToggleBtn.addEventListener('click', openDrawer);
+    if (els.closeDrawerBtn) els.closeDrawerBtn.addEventListener('click', closeDrawer);
+    if (els.navDrawerBackdrop) els.navDrawerBackdrop.addEventListener('click', closeDrawer);
+    if (els.navDrawer) {
+      els.navDrawer.querySelectorAll('.drawer-item[data-drawer-action]').forEach((item) => {
+        item.addEventListener('click', () => handleDrawerAction(item.dataset.drawerAction));
+      });
+    }
+    if (els.drawerGenderGroup) {
+      els.drawerGenderGroup.querySelectorAll('[data-drawer-gender]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.drawerGender;
+          updateSetting('voiceGender', g);
+          showToast(g === 'male' ? 'Male Voice (ယောကျာ်းအသံ) ရွေးပြီးပါပြီ' : 'Female Voice (မိန်းကလေးအသံ) ရွေးပြီးပါပြီ');
+        });
+      });
+    }
+    if (els.drawerSaveCurrentBtn) {
+      els.drawerSaveCurrentBtn.addEventListener('click', () => {
+        const active = getActiveEntry();
+        if (active) {
+          toggleSaveWord(active);
+          syncDrawerCurrentWordSave(active);
+        }
+      });
+    }
+    if (els.closeToolModalBtn) els.closeToolModalBtn.addEventListener('click', closeToolModal);
+    if (els.toolModal) {
+      els.toolModal.addEventListener('click', (e) => {
+        if (e.target === els.toolModal) closeToolModal();
+      });
+    }
+
+    // Search Input
+    els.searchInput.addEventListener('input', () => {
+      state.query = els.searchInput.value;
+      state.listLimit = 80;
+      state.dropdownIndex = -1;
+      const hasText = state.query.trim().length > 0;
+      els.clearSearchBtn.classList.toggle('hidden', state.query.length === 0);
+      if (els.searchSpeakBtn) {
+        els.searchSpeakBtn.classList.toggle('hidden', !hasText || !/[a-zA-Z]/.test(state.query));
+      }
+      // On phone, typing a new search immediately returns from word detail to live matching word list
+      document.body.classList.remove('mobile-detail-open');
+      state.tab = 'browse';
+      syncTabUI();
+      renderDropdown();
+      renderSidebarList();
+    });
+
+    if (els.searchSpeakBtn) {
+      els.searchSpeakBtn.addEventListener('click', () => {
+        const w = els.searchInput.value.trim();
+        if (w) speakBritish(w);
+      });
+    }
+
+    els.searchInput.addEventListener('keydown', (e) => {
+      const items = els.searchDropdown.querySelectorAll('.dropdown-item');
+      if (e.key === 'ArrowDown' && !els.searchDropdown.classList.contains('hidden')) {
+        e.preventDefault();
+        state.dropdownIndex = Math.min(state.dropdownIndex + 1, items.length - 1);
+        updateDropdownHighlight(items);
+      } else if (e.key === 'ArrowUp' && !els.searchDropdown.classList.contains('hidden')) {
+        e.preventDefault();
+        state.dropdownIndex = Math.max(state.dropdownIndex - 1, 0);
+        updateDropdownHighlight(items);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.dropdownIndex >= 0 && items[state.dropdownIndex]) {
+          items[state.dropdownIndex].click();
+        } else if (items.length > 0) {
+          items[0].click();
+        }
+      } else if (e.key === 'Escape') {
+        els.searchDropdown.classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrapper')) {
+        els.searchDropdown.classList.add('hidden');
+      }
+    });
+
+    // Press "/" anywhere to focus search
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        els.searchInput.focus();
+      } else if (e.key === 'Escape') {
+        if (els.navDrawer && els.navDrawer.classList.contains('open')) closeDrawer();
+        else if (!els.toolModal.classList.contains('hidden')) closeToolModal();
+        else if (!els.settingsModal.classList.contains('hidden')) closeSettings();
+      }
+    });
+
+    els.clearSearchBtn.addEventListener('click', () => {
+      els.searchInput.value = '';
+      state.query = '';
+      document.body.classList.remove('mobile-detail-open');
+      els.wordDetailView.classList.add('hidden');
+      els.clearSearchBtn.classList.add('hidden');
+      if (els.searchSpeakBtn) els.searchSpeakBtn.classList.add('hidden');
+      els.searchDropdown.classList.add('hidden');
+      renderSidebarList();
+      els.searchInput.focus();
+    });
+
+    // Sidebar Tabs
+    document.querySelectorAll('.sidebar-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        state.listLimit = 80;
+        syncTabUI();
+        renderSidebarList();
+      });
+    });
+
+    els.savedSortSelect.addEventListener('change', () => {
+      state.savedSort = els.savedSortSelect.value;
+      renderSidebarList();
+    });
+
+    els.clearHistoryQuickBtn.addEventListener('click', clearHistory);
+
+    // Quick Theme Toggle (inside drawer footer)
+    els.quickThemeBtn.addEventListener('click', () => {
+      const next = state.settings.theme === 'dark' ? 'light' : 'dark';
+      updateSetting('theme', next);
+    });
+
+    // Random Word
+    els.randomWordBtn.addEventListener('click', () => {
+      if (DICT.length === 0) return;
+      const rand = DICT[Math.floor(Math.random() * DICT.length)];
+      selectEntry(rand);
+    });
+
+    // Settings Modal
+    els.closeSettingsBtn.addEventListener('click', closeSettings);
+    els.settingsModal.addEventListener('click', (e) => {
+      if (e.target === els.settingsModal) closeSettings();
+    });
+
+    els.voiceSelect.addEventListener('change', () => {
+      updateSetting('voiceURI', els.voiceSelect.value);
+      renderVoiceDropdown();
+    });
+
+    els.speechRateRange.addEventListener('input', () => {
+      updateSetting('speechRate', parseFloat(els.speechRateRange.value));
+    });
+
+    els.speechPitchRange.addEventListener('input', () => {
+      updateSetting('speechPitch', parseFloat(els.speechPitchRange.value));
+    });
+
+    els.autoSpeakToggle.addEventListener('change', () => {
+      updateSetting('autoSpeak', els.autoSpeakToggle.checked);
+    });
+
+    if (els.accentSegmented) {
+      els.accentSegmented.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => updateSetting('voiceAccent', btn.dataset.accentChoice));
+      });
+    }
+
+    if (els.genderSegmented) {
+      els.genderSegmented.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => updateSetting('voiceGender', btn.dataset.genderChoice));
+      });
+    }
+
+    document.querySelectorAll('.test-profile-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const acc = btn.dataset.testAccent;
+        const gen = btn.dataset.testGender;
+        const label = (acc === 'us' ? 'American' : 'British') + ' ' + (gen === 'male' ? 'male' : 'female');
+        speakBritish(`Hello! This is a clear ${label} voice pronunciation test for AGX English Myanmar Dictionary.`, null, acc, gen);
+      });
+    });
+
+    els.themeSegmented.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => updateSetting('theme', btn.dataset.themeChoice));
+    });
+
+    els.fontSizeSegmented.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => updateSetting('fontSize', btn.dataset.fontChoice));
+    });
+
+    els.displayModeSelect.addEventListener('change', () => {
+      updateSetting('displayMode', els.displayModeSelect.value);
+    });
+
+    els.showCrossRefToggle.addEventListener('change', () => {
+      updateSetting('showCrossRef', els.showCrossRefToggle.checked);
+    });
+
+    els.onlineFallbackToggle.addEventListener('change', () => {
+      updateSetting('onlineFallback', els.onlineFallbackToggle.checked);
+    });
+
+    // Data Export / Import / Clear
+    els.exportSavedBtn.addEventListener('click', () => {
+      const payload = {
+        app: 'AGX English- Myanmar Dictionary',
+        exportedAt: new Date().toISOString(),
+        saved: state.saved,
+        notes: state.notes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'agx-dictionary-saved-words.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Saved words exported! (သိမ်းထားသော စကားလုံးများ ထုတ်ယူပြီးပါပြီ)');
+    });
+
+    els.importSavedBtn.addEventListener('click', () => els.importFileInput.click());
+    els.importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.saved)) {
+            const existing = new Set(state.saved.map((s) => s.id));
+            data.saved.forEach((item) => {
+              if (!existing.has(item.id)) state.saved.push(item);
+            });
+            saveStorage(STORAGE_KEYS.SAVED, state.saved);
+          }
+          if (data.notes && typeof data.notes === 'object') {
+            state.notes = { ...state.notes, ...data.notes };
+            saveStorage(STORAGE_KEYS.NOTES, state.notes);
+          }
+          renderStats();
+          renderSidebarList();
+          showToast('Saved words imported successfully!');
+        } catch {
+          showToast('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    els.clearHistoryBtn.addEventListener('click', clearHistory);
+
+    els.clearSavedBtn.addEventListener('click', () => {
+      if (state.saved.length === 0) return;
+      if (!confirm('သိမ်းဆည်းထားသော စကားလုံးအားလုံးကို ဖျက်ပစ်မည်လား? (Clear all saved words?)')) return;
+      state.saved = [];
+      saveStorage(STORAGE_KEYS.SAVED, state.saved);
+      renderStats();
+      renderSidebarList();
+      if (state.selectedId !== null) {
+        const current = state.activeOnlineEntry || DICT.find((d) => d.id === state.selectedId);
+        if (current) renderWordDetail(current);
+      }
+      showToast('All saved words cleared.');
+    });
+
+    els.resetSettingsBtn.addEventListener('click', () => {
+      state.settings = { ...DEFAULT_SETTINGS };
+      saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+      applySettingsToDOM();
+      renderVoiceDropdown();
+      showToast('Settings reset to defaults.');
+    });
+  }
+
+  function clearHistory() {
+    state.history = [];
+    saveStorage(STORAGE_KEYS.HISTORY, state.history);
+    renderSidebarList();
+    showToast('Search history cleared.');
+  }
+
+  function updateDropdownHighlight(items) {
+    items.forEach((el, idx) => el.classList.toggle('active', idx === state.dropdownIndex));
+    if (items[state.dropdownIndex]) items[state.dropdownIndex].scrollIntoView({ block: 'nearest' });
+  }
+
+  // =========================================================================
+  // Formatting & Helpers
+  // =========================================================================
+  function formatEnglishDefinition(text) {
+    if (!text) return '<p>No English definition available.</p>';
+    const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return lines
+      .map((ln) => {
+        const escaped = escapeHtml(ln);
+        // Highlight numbered senses like "1 ...", "2 ..."
+        const withSense = escaped.replace(/^(\d+)\s+/, '<span class="sense-num">$1</span>');
+        return `<p>${withSense}</p>`;
+      })
+      .join('');
+  }
+
+  function formatMyanmarDefinition(text) {
+    if (!text) return '<p>မြန်မာလို ရှင်းလင်းချက် မရှိသေးပါ။</p>';
+    const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return lines.map((ln) => `<p>${escapeHtml(ln)}</p>`).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function highlightMatch(text, query) {
+    const safe = escapeHtml(text);
+    const q = query.trim();
+    if (!q) return safe;
+    const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark>$1</mark>');
+  }
+
+  function copyToClipboard(text, message) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(message)).catch(() => fallbackCopy(text, message));
+    } else {
+      fallbackCopy(text, message);
+    }
+  }
+
+  function fallbackCopy(text, message) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(message); } catch {}
+    document.body.removeChild(ta);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+  }
+
+  // Start app once DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

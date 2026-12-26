@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-font-size="medium">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AGX Dict" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>AGX English- Myanmar Dictionary</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- App Launch Splash Overlay -->
+  <div id="appSplash" class="app-splash" aria-hidden="true">
+    <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" class="splash-logo" />
+  </div>
+
+  <div class="app-shell">
+    <!-- Sticky Top Header: Clean Single Search Bar with integrated 3-line Menu -->
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="search-wrapper" role="search">
+          <div class="search-box">
+            <button type="button" id="menuToggleBtn" class="search-menu-btn" title="Open Menu (မီနူးဖွင့်ရန်)" aria-label="Open navigation menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <input
+              type="text"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search word... (စကားလုံး ရှာဖွေရန်)"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search dictionary"
+            />
+            <kbd class="search-shortcut" title="Press / to search">/</kbd>
+            <button type="button" id="searchSpeakBtn" class="icon-btn search-speak-btn hidden" title="Pronounce searched word (British UK)" aria-label="Pronounce searched word">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+            <button type="button" id="clearSearchBtn" class="icon-btn clear-btn hidden" title="Clear search" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <svg class="search-icon search-icon-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <!-- Live Autocomplete Dropdown (for quick jump) -->
+          <div id="searchDropdown" class="search-dropdown hidden" role="listbox"></div>
+        </div>
+
+        <button type="button" id="installAppBtn" class="header-pill-btn install-pill-btn hidden" title="Install AGX Dictionary on iPhone or Android">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="btn-label">Install</span>
+        </button>
+      </div>
+
+      <!-- iPhone Safari Install Hint Banner (shown only on iPhone/iPad when not yet added to Home Screen) -->
+      <div id="iosInstallBanner" class="ios-install-banner hidden">
+        <div class="ios-banner-text">
+          <strong>Install on iPhone:</strong> Tap <b>Share (⬆)</b> &rarr; <b>Add to Home Screen</b>
+        </div>
+        <button type="button" id="closeIosBannerBtn" class="ios-banner-close" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <!-- A-Z Quick Filter Bar (hidden cleanly per user preference) -->
+      <div class="alphabet-bar-wrap hidden">
+        <div class="alphabet-bar" id="alphabetBar" role="navigation" aria-label="Browse by letter"></div>
+      </div>
+    </header>
+
+    <!-- Left Slide-Out Navigation Drawer (3-line Menu) -->
+    <div id="navDrawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="navDrawer" class="nav-drawer" aria-label="Main Menu" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-brand" id="brandHomeBtn" role="button" tabindex="0" title="Go to Home">
+          <img src="icons/app-logo.png" alt="AGX" class="drawer-logo" />
+          <div>
+            <div class="drawer-title">AGX Dictionary</div>
+            <div class="drawer-sub">English &bull; မြန်မာ &middot; British UK</div>
+          </div>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="icon-btn drawer-close-btn" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="drawer-nav">
+        <!-- Quick Voice Gender & Save Current Word inside 3-line Menu -->
+        <div class="drawer-voice-box">
+          <div class="drawer-voice-label">Voice Gender &middot; အသံရွေးရန် (UK / USA)</div>
+          <div class="gender-pill-group drawer-gender-group" id="drawerGenderGroup" role="group" aria-label="Voice gender">
+            <button type="button" class="gender-pill-btn active" data-drawer-gender="female">👩 Female (မ)</button>
+            <button type="button" class="gender-pill-btn" data-drawer-gender="male">👨 Male (ကျား)</button>
+          </div>
+        </div>
+
+        <button type="button" id="drawerSaveCurrentBtn" class="drawer-item drawer-save-current hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="drawer-item-text">
+            <strong id="drawerSaveCurrentTitle">Save word</strong>
+            <small id="drawerSaveCurrentSub">လက်ရှိစကားလုံးကို သိမ်းမည်</small>
+          </span>
+        </button>
+
+        <div class="drawer-divider" role="separator"></div>
+
+        <!-- Group 1: Dictionary, Recent, Favorite, Setting -->
+        <button type="button" class="drawer-item" data-drawer-action="dictionary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Dictionary</strong><small>အဘိဓာန် စကားလုံးအားလုံး</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="recent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="drawer-item-text"><strong>Recent</strong><small>မကြာသေးမီ ရှာဖွေမှု</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="favorite">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Favorite</strong><small>သိမ်းဆည်းထားသော စကားလုံးများ</small></span>
+          <span id="savedCountBadge" class="count-badge">0</span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Setting</strong><small>ဆက်တင်များ</small></span>
+        </button>
+
+        <div class="drawer-divider" role="separator"></div>
+
+        <!-- Group 2: Fix my text, Meaning in context, Send feedback, About, Restore, FAQ -->
+        <button type="button" class="drawer-item" data-drawer-action="fix-text">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Fix my text</strong><small>အင်္ဂလိပ်စာ စာလုံးပေါင်း/သဒ္ဒါ ပြင်ရန်</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="context-meaning">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <line x1="9" y1="8" x2="16" y2="8"></line>
+            <line x1="9" y1="12" x2="14" y2="12"></line>
+          </svg>
+          <span class="drawer-item-text"><strong>Meaning in context</strong><small>ဝါကျအလိုက် အဓိပ္ပာယ် ကြည့်ရန်</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="feedback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Send feedback</strong><small>အကြံပြုချက် ပေးပို့ရန်</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span class="drawer-item-text"><strong>About</strong><small>အက်ပ်အကြောင်း</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="restore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          <span class="drawer-item-text"><strong>Restore</strong><small>ဒေတာ ပြန်လည်ရယူရန်</small></span>
+        </button>
+
+        <button type="button" class="drawer-item" data-drawer-action="faq">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span class="drawer-item-text"><strong>FAQ</strong><small>အမေးများသော မေးခွန်းများ</small></span>
+        </button>
+      </nav>
+
+      <div class="drawer-footer">
+        <button type="button" id="quickThemeBtn" class="drawer-theme-btn">
+          <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="drawerThemeLabel">Switch Dark / Light Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="main-layout">
+      <!-- Left Sidebar: Search Results / Browse / Saved / Recent -->
+      <aside class="sidebar-pane" id="sidebarPane">
+        <div class="sidebar-tabs hidden" role="tablist">
+          <button type="button" class="sidebar-tab active" data-tab="browse" role="tab" aria-selected="true">
+            <span>Dictionary</span>
+            <span class="tab-sub">အဘိဓာန်</span>
+          </button>
+          <button type="button" class="sidebar-tab" data-tab="saved" role="tab" aria-selected="false">
+            <span>Saved</span>
+            <span class="tab-sub">သိမ်းထား</span>
+            <span id="sidebarSavedCount" class="mini-badge">0</span>
+          </button>
+          <button type="button" class="sidebar-tab" data-tab="history" role="tab" aria-selected="false">
+            <span>Recent</span>
+            <span class="tab-sub">ရှာဖွေမှု</span>
+          </button>
+        </div>
+
+        <div class="sidebar-meta-bar">
+          <span id="resultsSummary" class="results-summary">Loading dictionary...</span>
+          <div class="sidebar-meta-actions">
+            <select id="savedSortSelect" class="mini-select hidden" aria-label="Sort saved words">
+              <option value="newest">Newest</option>
+              <option value="az">A &rarr; Z</option>
+              <option value="za">Z &rarr; A</option>
+            </select>
+            <button type="button" id="clearHistoryQuickBtn" class="text-link-btn hidden">Clear</button>
+          </div>
+        </div>
+
+        <div id="wordListContainer" class="word-list" role="list"></div>
+      </aside>
+
+      <!-- Right Detail Pane: Welcome Dashboard OR Full Word Explanation -->
+      <section class="detail-pane" id="detailPane" aria-live="polite">
+        <!-- Welcome / Home Dashboard -->
+        <div id="welcomeView" class="welcome-view">
+          <div class="hero-card">
+            <div class="hero-brand-row">
+              <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" class="hero-logo-img" />
+              <div class="hero-brand-copy">
+                <div class="hero-badge">
+                  <span class="pulse-dot"></span>
+                  <span>Offline Bilingual Dictionary &middot; British Pronunciation (en-GB)</span>
+                </div>
+                <h2 class="hero-heading">AGX English- Myanmar Dictionary</h2>
+              </div>
+            </div>
+            <p class="hero-desc">
+              အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British Voice</strong> ဖြင့် အသံထွက် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။
+            </p>
+            <div class="hero-stats">
+              <div class="stat-pill">
+                <strong id="statTotalWords">0</strong>
+                <span>Total Entries (စကားလုံး)</span>
+              </div>
+              <div class="stat-pill">
+                <strong id="statSavedWords">0</strong>
+                <span>Saved Words (သိမ်းထား)</span>
+              </div>
+              <div class="stat-pill">
+                <strong id="statVoiceLabel">en-GB</strong>
+                <span>British Voice (အသံထွက်)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Word of the Day Card -->
+          <div id="wotdCard" class="wotd-card"></div>
+
+          <!-- Quick Explore Topics -->
+          <div class="explore-section">
+            <div class="section-heading-row">
+              <h3>Popular &amp; Essential Words <span class="my-sub">အသုံးများသော စကားလုံးများ</span></h3>
+              <button type="button" id="randomWordBtn" class="secondary-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Random Word</span>
+              </button>
+            </div>
+            <div id="featuredChips" class="featured-grid"></div>
+          </div>
+        </div>
+
+        <!-- Word Detail View -->
+        <article id="wordDetailView" class="word-detail hidden"></article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Settings <span class="my-inline">ဆက်တင်များ</span></h2>
+          <p class="modal-sub">Customize appearance, British voice, display &amp; saved data</p>
+        </div>
+        <button type="button" id="closeSettingsBtn" class="icon-btn" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section 1: British (UK) & American (USA) Male/Female Voices -->
+        <section class="settings-section">
+          <h3 class="settings-section-title">
+            <span>Voice &amp; Pronunciation (UK / USA)</span>
+            <span class="my-tag">ဗြိတိသျှနှင့် အမေရိကန် ကျား/မ အသံထွက်</span>
+          </h3>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>Default Accent <span class="my-dim">(မူလ အသံထွက်)</span></label>
+              <p>Choose British (UK) or American (USA) accent.</p>
+            </div>
+            <div class="setting-control segmented-control" id="accentSegmented">
+              <button type="button" data-accent-choice="uk">UK (British)</button>
+              <button type="button" data-accent-choice="us">USA (American)</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>Voice Gender <span class="my-dim">(ယောကျာ်း / မိန်းကလေး အသံ)</span></label>
+              <p id="voiceStatusHint">Select Male or Female voice for both UK &amp; USA.</p>
+            </div>
+            <div class="setting-control segmented-control" id="genderSegmented">
+              <button type="button" data-gender-choice="female">Female (မ)</button>
+              <button type="button" data-gender-choice="male">Male (ကျား)</button>
+            </div>
+          </div>
+
+          <div class="setting-row" id="browserVoiceRow">
+            <div class="setting-info">
+              <label for="voiceSelect">Specific Voice Engine</label>
+              <p>Optional manual voice override on desktop/browser.</p>
+            </div>
+            <div class="setting-control">
+              <select id="voiceSelect" class="form-select"></select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="speechRateRange">Speech Speed <span class="my-dim">(အသံအမြန်နှုန်း)</span></label>
+              <p>Clear &amp; crisp speed: <strong id="speechRateVal">0.90x</strong></p>
+            </div>
+            <div class="setting-control range-wrap">
+              <input type="range" id="speechRateRange" min="0.55" max="1.40" step="0.05" value="0.90" />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="speechPitchRange">Voice Pitch <span class="my-dim">(အသံအနိမ့်အမြင့်)</span></label>
+              <p>Natural clarity pitch: <strong id="speechPitchVal">1.00</strong></p>
+            </div>
+            <div class="setting-control range-wrap">
+              <input type="range" id="speechPitchRange" min="0.80" max="1.20" step="0.05" value="1.0" />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="autoSpeakToggle">Auto-Pronounce <span class="my-dim">(အလိုအလျောက် အသံထွက်မည်)</span></label>
+              <p>Automatically pronounce the word when opened.</p>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" id="autoSpeakToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="voice-test-bar">
+            <div class="voice-test-grid">
+              <button type="button" class="secondary-btn test-profile-btn" data-test-accent="uk" data-test-gender="female">🔊 UK Female (မ)</button>
+              <button type="button" class="secondary-btn test-profile-btn" data-test-accent="uk" data-test-gender="male">🔊 UK Male (ကျား)</button>
+              <button type="button" class="secondary-btn test-profile-btn" data-test-accent="us" data-test-gender="female">🔊 USA Female (မ)</button>
+              <button type="button" class="secondary-btn test-profile-btn" data-test-accent="us" data-test-gender="male">🔊 USA Male (ကျား)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Appearance & Typography -->
+        <section class="settings-section">
+          <h3 class="settings-section-title">
+            <span>Appearance &amp; Reading</span>
+            <span class="my-tag">အသွင်အပြင်နှင့် စာလုံးအရွယ်အစား</span>
+          </h3>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>Theme Mode <span class="my-dim">(အရောင်ပုံစံ)</span></label>
+              <p>Choose comfortable reading theme.</p>
+            </div>
+            <div class="setting-control segmented-control" id="themeSegmented">
+              <button type="button" data-theme-choice="light">Light</button>
+              <button type="button" data-theme-choice="sepia">Sepia</button>
+              <button type="button" data-theme-choice="dark">Dark</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>Font Size <span class="my-dim">(စာလုံးအရွယ်အစား)</span></label>
+              <p>Adjust English and Myanmar reading text size.</p>
+            </div>
+            <div class="setting-control segmented-control" id="fontSizeSegmented">
+              <button type="button" data-font-choice="small">S</button>
+              <button type="button" data-font-choice="medium">M</button>
+              <button type="button" data-font-choice="large">L</button>
+              <button type="button" data-font-choice="xlarge">XL</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="displayModeSelect">Explanation Display <span class="my-dim">(ရှင်းလင်းချက် ပြသပုံ)</span></label>
+              <p>Show both English &amp; Myanmar together or prioritize one.</p>
+            </div>
+            <div class="setting-control">
+              <select id="displayModeSelect" class="form-select">
+                <option value="both">English + Myanmar (နှစ်ဘာသာလုံး)</option>
+                <option value="my-first">Myanmar First (မြန်မာ ဦးစားပေး)</option>
+                <option value="en-only">English Only (အင်္ဂလိပ်သီးသန့်)</option>
+                <option value="my-only">Myanmar Only (မြန်မာသီးသန့်)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="showCrossRefToggle">Show Cross-References <span class="my-dim">(ဆက်စပ်စကားလုံးများ)</span></label>
+              <p>Display clickable "See also" related dictionary terms.</p>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" id="showCrossRefToggle" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="onlineFallbackToggle">Online Everyday Word Lookup <span class="my-dim">(အွန်လိုင်း ရှာဖွေမှု)</span></label>
+              <p>Allow looking up general English words not in the offline PDF when connected.</p>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" id="onlineFallbackToggle" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Saved Words & Data Management -->
+        <section class="settings-section">
+          <h3 class="settings-section-title">
+            <span>Saved Data &amp; Backup</span>
+            <span class="my-tag">သိမ်းဆည်းမှု စီမံခန့်ခွဲခြင်း</span>
+          </h3>
+
+          <div class="data-actions-grid">
+            <button type="button" id="exportSavedBtn" class="secondary-btn">Export Saved Words (JSON)</button>
+            <button type="button" id="importSavedBtn" class="secondary-btn">Import Saved Words</button>
+            <input type="file" id="importFileInput" accept=".json" class="hidden" />
+            <button type="button" id="clearHistoryBtn" class="secondary-btn">Clear Search History</button>
+            <button type="button" id="clearSavedBtn" class="danger-btn">Clear All Saved Words</button>
+            <button type="button" id="resetSettingsBtn" class="danger-outline-btn">Reset Default Settings</button>
+          </div>
+        </section>
+
+        <!-- Section 4: About -->
+        <section class="settings-section about-section">
+          <h3 class="settings-section-title">
+            <span>About</span>
+            <span class="my-tag">အဘိဓာန်အကြောင်း</span>
+          </h3>
+          <p class="about-text">
+            <strong>AGX English- Myanmar Dictionary</strong> &mdash; Built from your attached Longman Dictionary PDF
+            (<em>Longman Dictionary of Language Teaching &amp; Applied Linguistics</em>, 4th Edition, <span id="aboutCount">3,719</span> offline entries) with comprehensive Myanmar Unicode explanations, British English (<code>en-GB</code>) pronunciation, bookmarks, and customizable reading settings.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Feature Modal (Fix my text / Meaning in context / Feedback / About / Restore / FAQ) -->
+  <div id="toolModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="toolModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="toolModalTitle">Tool</h2>
+          <p id="toolModalSub" class="modal-sub"></p>
+        </div>
+        <button type="button" id="closeToolModalBtn" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="toolModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (English labels) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+    <button type="button" class="mob-nav-btn" data-mob-tab="menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+      <span>Menu</span>
+    </button>
+    <button type="button" class="mob-nav-btn active" data-mob-tab="browse">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span>Dictionary</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-tab="saved">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Saved</span>
+      <em id="mobSavedBadge" class="mob-badge">0</em>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      <span>Recent</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Dictionary Data (Offline bundle) & App Logic -->
+  <script src="dictionary-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
