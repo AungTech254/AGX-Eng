@@ -173,6 +173,329 @@
     return Array.from(found);
   }
 
+  // Curated Original AGX Bilingual Explanations (English + Myanmar + Full English Example Sentences)
+  const CURATED_MYANMAR_PROFILES = {
+    student: {
+      posShort: 'n',
+      ipa: "/ˈstjuːdənt/ (UK) · /ˈstuːdənt/ (US)",
+      shortMy: 'ကျောင်းသား/သူ',
+      senses: [
+        {
+          en: 'A person who is formally studying at a school, college, or university.',
+          my: 'စာသင်ကျောင်း၊ ကောလိပ် သို့မဟုတ် တက္ကသိုလ်တစ်ခုခုတွင် ပညာသင်ယူနေသော ကျောင်းသား၊ ကျောင်းသူကို ဆိုလိုသည်။',
+          example: 'She is a university student studying medicine in Yangon.',
+          exampleMy: 'သူမသည် ရန်ကုန်မြို့တွင် ဆေးပညာသင်ယူနေသော တက္ကသိုလ်ကျောင်းသူတစ်ဦး ဖြစ်သည်။',
+          phrases: 'a college student · an English student · a university student'
+        },
+        {
+          en: 'Someone who attends a training course to learn a specific skill or profession.',
+          my: 'အထူးပြုသင်တန်းတစ်ခု သို့မဟုတ် အသက်မွေးဝမ်းကျောင်းပညာရပ်တစ်ခုကို စနစ်တကျ တက်ရောက်သင်ယူနေသူကိုလည်း ခေါ်ဆိုနိုင်သည်။',
+          example: 'He is a music student who practises the guitar every evening.',
+          exampleMy: 'သူသည် ညနေတိုင်း ဂစ်တာလေ့ကျင့်နေသော ဂီတသင်တန်းသားတစ်ဦး ဖြစ်သည်။',
+          phrases: 'a music student · a computer science student · an art student'
+        },
+        {
+          en: 'A person who takes a deep, continuous interest in studying a particular subject.',
+          my: 'ဘာသာရပ်တစ်ခုခု သို့မဟုတ် ဗဟုသုတနယ်ပယ်တစ်ခုကို စိတ်ဝင်တစား နက်နက်နဲနဲ လေ့လာဆည်းပူးနေသူ။',
+          example: 'My grandfather has always been a lifelong student of history and languages.',
+          exampleMy: 'ကျွန်တော့်အဘိုးသည် သမိုင်းနှင့် ဘာသာစကားများကို တစ်သက်တာ လေ့လာဆည်းပူးနေသူ ဖြစ်သည်။',
+          phrases: 'a dedicated student of science · a lifelong student of languages'
+        }
+      ],
+      expandedMy: [
+        '၁။ စာသင်ကျောင်း၊ ကောလိပ် သို့မဟုတ် တက္ကသိုလ်တစ်ခုခုတွင် ပညာသင်ယူနေသော ကျောင်းသား၊ ကျောင်းသူကို ဆိုလိုသည်။',
+        '၂။ အထူးပြုသင်တန်းတစ်ခု သို့မဟုတ် အသက်မွေးဝမ်းကျောင်းပညာရပ်တစ်ခုကို စနစ်တကျ တက်ရောက်သင်ယူနေသူ။',
+        '၃။ ဘာသာရပ်တစ်ခုခုကို စိတ်ဝင်တစား နက်နက်နဲနဲ လေ့လာဆည်းပူးနေသူ။'
+      ].join('\n'),
+      synonyms: ['learner', 'pupil', 'scholar', 'undergraduate', 'trainee', 'classmate', 'disciple', 'apprentice'],
+      sentences: [
+        { en: 'I am a student.', my: 'ကျွန်တော်/ကျွန်မသည် ကျောင်းသား/သူတစ်ဦး ဖြစ်ပါသည်။' },
+        { en: 'A student goes to school every day.', my: 'ကျောင်းသား/သူတစ်ဦးသည် နေ့စဉ် ကျောင်းတက်သည်။' },
+        { en: 'A student studies different subjects.', my: 'ကျောင်းသား/သူတစ်ဦးသည် ဘာသာရပ်အမျိုးမျိုးကို လေ့လာသင်ယူသည်။' },
+        { en: 'A good student respects teachers.', my: 'ကျောင်းသား/သူကောင်းတစ်ဦးသည် ဆရာ/ဆရာမများကို လေးစားသည်။' },
+        { en: 'Students should study hard to achieve their goals.', my: 'ကျောင်းသား/သူများသည် မိမိတို့၏ ရည်မှန်းချက်များ အောင်မြင်စေရန် ကြိုးစားလေ့လာသင့်သည်။' }
+      ]
+    },
+    students: {
+      posShort: 'n[pl]',
+      ipa: "/ˈstjuːdənts/ (UK) · /ˈstuːdənts/ (US)",
+      shortMy: 'ကျောင်းသား/သူများ',
+      senses: [
+        {
+          en: 'Plural form of "student"; two or more people studying together at a school, college, or university.',
+          my: 'ကျောင်းသား/သူများ (student ၏ အများကိန်းပုံစံ) ဖြစ်ပြီး စာသင်ကျောင်း၊ သင်တန်းနှင့် တက္ကသိုလ်တို့တွင် ပညာသင်ကြားနေကြသူ အများအပြားကို ရည်ညွှန်းသည်။',
+          example: 'The students worked together to complete their science project.',
+          exampleMy: 'ကျောင်းသားများသည် မိမိတို့၏ သိပ္ပံပရောဂျက် ပြီးမြောက်စေရန် အတူတကွ ပူးပေါင်းလုပ်ဆောင်ခဲ့ကြသည်။',
+          phrases: 'university students · high school students · new students'
+        },
+        {
+          en: 'Learners enrolled in a particular class, course, or subject.',
+          my: 'အတန်းတစ်ခု သို့မဟုတ် ဘာသာရပ်တစ်ခုကို အတူတကွ လေ့လာနေကြသော သင်တန်းသားများ။',
+          example: 'All English students are encouraged to practise speaking daily.',
+          exampleMy: 'အင်္ဂလိပ်စာ သင်တန်းသားအားလုံးကို နေ့စဉ် စကားပြောလေ့ကျင့်ရန် တိုက်တွန်းထားပါသည်။',
+          phrases: 'English language students · online course students'
+        }
+      ],
+      expandedMy: '၁။ ကျောင်းသား/သူများ (student ၏ အများကိန်းပုံစံ) ဖြစ်ပြီး ကျောင်း၊ ကောလိပ်၊ တက္ကသိုလ်တို့တွင် ပညာသင်ကြားနေကြသူများ။',
+      synonyms: ['learners', 'pupils', 'scholars', 'undergraduates', 'classmates'],
+      sentences: [
+        { en: 'Students should study hard to achieve their goals.', my: 'ကျောင်းသား/သူများသည် မိမိတို့၏ ရည်မှန်းချက်များ အောင်မြင်စေရန် ကြိုးစားလေ့လာသင့်သည်။' },
+        { en: 'All students attended the morning assembly.', my: 'ကျောင်းသားအားလုံး နံနက်ပိုင်းစုဝေးပွဲသို့ တက်ရောက်ခဲ့ကြသည်။' },
+        { en: 'The students asked thoughtful questions in class.', my: 'ကျောင်းသားများသည် အတန်းထဲတွင် အဓိပ္ပာယ်ရှိသော မေးခွန်းများ မေးမြန်းခဲ့ကြသည်။' },
+        { en: 'Many international students study English here.', my: 'နိုင်ငံတကာကျောင်းသားများစွာ ဤနေရာတွင် အင်္ဂလိပ်စာ လေ့လာကြသည်။' }
+      ]
+    },
+    teacher: {
+      posShort: 'n',
+      ipa: "/ˈtiːtʃə(r)/ (UK) · /ˈtiːtʃər/ (US)",
+      shortMy: 'ဆရာ/ဆရာမ',
+      senses: [
+        {
+          en: 'A person whose job is to teach students in a school, training centre, or university.',
+          my: 'ကျောင်း၊ သင်တန်း သို့မဟုတ် တက္ကသိုလ်တို့တွင် ကျောင်းသား/သူများအား အသိပညာနှင့် အတတ်ပညာများ သင်ကြားပို့ချပေးသူကို ခေါ်ဆိုသည်။',
+          example: 'Our English teacher always makes the classroom lively and welcoming.',
+          exampleMy: 'ကျွန်တော်တို့၏ အင်္ဂလိပ်စာဆရာသည် စာသင်ခန်းကို အမြဲတက်ကြွနွေးထွေးအောင် ပြုလုပ်ပေးသည်။',
+          phrases: 'an English teacher · a mathematics teacher · a school teacher'
+        },
+        {
+          en: 'Someone who guides and helps another person acquire knowledge, values, or practical skills.',
+          my: 'အတွေ့အကြုံနှင့် လမ်းညွှန်မှုများဖြင့် အခြားသူတစ်ဦးကို တတ်မြောက်အောင် ပြသသွန်သင်ပေးသူ။',
+          example: 'Experience is often the best teacher in everyday life.',
+          exampleMy: 'နေ့စဉ်ဘဝတွင် အတွေ့အကြုံသည် အကောင်းဆုံးဆရာ ဖြစ်တတ်သည်။',
+          phrases: 'a patient teacher · a music teacher · a great teacher'
+        }
+      ],
+      expandedMy: '၁။ ကျောင်း၊ သင်တန်း သို့မဟုတ် တက္ကသိုလ်တို့တွင် ကျောင်းသား/သူများအား ပညာသင်ကြားပို့ချပေးသူ။',
+      synonyms: ['instructor', 'educator', 'tutor', 'mentor', 'lecturer', 'professor', 'coach', 'trainer'],
+      sentences: [
+        { en: 'She is a kind teacher.', my: 'သူမသည် စိတ်သဘောထားကောင်းသော ဆရာမတစ်ဦး ဖြစ်သည်။' },
+        { en: 'Our teacher explains every lesson clearly.', my: 'ကျွန်တော်တို့၏ ဆရာ/ဆရာမသည် သင်ခန်းစာတိုင်းကို ရှင်းလင်းစွာ ရှင်းပြပေးသည်။' },
+        { en: 'A good teacher helps students understand difficult topics.', my: 'ဆရာကောင်းတစ်ဦးသည် ကျောင်းသားများ ခက်ခဲသောအကြောင်းအရာများကို နားလည်အောင် ကူညီပေးသည်။' },
+        { en: 'The teacher wrote new words on the board.', my: 'ဆရာသည် ကျောက်သင်ပုန်းပေါ်တွင် စကားလုံးအသစ်များ ရေးပေးခဲ့သည်။' },
+        { en: 'Students listen carefully to their teacher.', my: 'ကျောင်းသားများသည် မိမိတို့၏ ဆရာပြောသည်ကို ဂရုတစိုက် နားထောင်ကြသည်။' }
+      ]
+    },
+    hello: {
+      posShort: 'interj',
+      ipa: "/həˈləʊ/ (UK) · /həˈloʊ/ (US)",
+      shortMy: 'မင်္ဂလာပါ / ဟယ်လို',
+      senses: [
+        {
+          en: 'A friendly word used to greet someone when you meet them.',
+          my: 'တစ်စုံတစ်ဦးနှင့် စတင်တွေ့ဆုံချိန်တွင် ဖော်ရွေယဉ်ကျေးစွာ နှုတ်ဆက်ရာ၌ အသုံးပြုသော စကားလုံးဖြစ်သည်။',
+          example: 'Hello everyone, welcome to our English speaking class!',
+          exampleMy: 'အားလုံးပဲ မင်္ဂလာပါ၊ ကျွန်တော်တို့၏ အင်္ဂလိပ်စကားပြောသင်တန်းမှ ကြိုဆိုပါတယ်။',
+          phrases: 'Hello everyone! · say hello · wave hello'
+        },
+        {
+          en: 'Used when answering a phone call or starting a conversation.',
+          my: 'ဖုန်းခေါ်ဆိုမှုကို စတင်ဖြေကြားချိန် သို့မဟုတ် စကားဝိုင်းစတင်ချိန်တွင် အသုံးပြုသည်။',
+          example: 'Hello, may I speak with Ko Min, please?',
+          exampleMy: 'ဟယ်လို၊ ကိုမင်းနဲ့ စကားပြောလို့ ရမလားခင်ဗျာ။',
+          phrases: 'Hello, who is calling?'
+        }
+      ],
+      expandedMy: '၁။ တစ်စုံတစ်ဦးနှင့် စတင်တွေ့ဆုံချိန် သို့မဟုတ် ဖုန်းစတင်ဖြေကြားချိန်တွင် ယဉ်ကျေးစွာ နှုတ်ဆက်ရာ၌ အသုံးပြုသော စကားလုံး။',
+      synonyms: ['hi', 'greetings', 'welcome', 'hey', 'salutation'],
+      sentences: [
+        { en: 'Hello! How are you today?', my: 'မင်္ဂလာပါ! ဒီနေ့ နေကောင်းရဲ့လား?' },
+        { en: 'She smiled and said hello to everyone.', my: 'သူမသည် ပြုံးပြပြီး လူတိုင်းကို မင်္ဂလာပါဟု နှုတ်ဆက်ခဲ့သည်။' },
+        { en: 'Hello, my name is Aung.', my: 'မင်္ဂလာပါ၊ ကျွန်တော့်နာမည် အောင် ဖြစ်ပါသည်။' },
+        { en: 'He waved hello from across the street.', my: 'သူသည် လမ်းတစ်ဖက်မှ လက်ပြနှုတ်ဆက်ခဲ့သည်။' },
+        { en: 'Say hello to your family for me.', my: 'မင်းရဲ့မိသားစုကို ကျွန်တော့်ကိုယ်စား နှုတ်ဆက်ပေးပါဦး။' }
+      ]
+    },
+    book: {
+      posShort: 'n',
+      ipa: "/bʊk/",
+      shortMy: 'စာအုပ်',
+      senses: [
+        {
+          en: 'A set of printed or digital pages bound together containing stories, lessons, or information.',
+          my: 'ပညာရေး၊ ဗဟုသုတ၊ ဝတ္ထု သို့မဟုတ် သတင်းအချက်အလက်များကို စာမျက်နှာများစုစည်း၍ ပုံနှိပ်ချုပ်လုပ်ထားသော ဖတ်ရှုစရာ စာအုပ်။',
+          example: 'Reading a good book before sleep helps relax your mind.',
+          exampleMy: 'မအိပ်မီ စာအုပ်ကောင်းတစ်အုပ် ဖတ်ခြင်းသည် စိတ်ကိုအေးချမ်းစေသည်။',
+          phrases: 'a textbook · a story book · a reference book'
+        },
+        {
+          en: 'As a verb (v): to reserve a ticket, hotel room, table, or seat in advance.',
+          my: 'ကြိယာ (v) အဖြစ်သုံးပါက လက်မှတ်၊ ဟိုတယ်အခန်း သို့မဟုတ် ထိုင်ခုံကို ကြိုတင်ဘွတ်ကင်လုပ်ထားခြင်းကို ဆိုလိုသည်။',
+          example: 'We should book our flight tickets two weeks early.',
+          exampleMy: 'ကျွန်တော်တို့ လေယာဉ်လက်မှတ်များကို နှစ်ပတ်ကြိုတင် ဘွတ်ကင်လုပ်ထားသင့်သည်။',
+          phrases: 'book a seat · book a room · book a ticket'
+        }
+      ],
+      expandedMy: '၁။ ဖတ်ရှုလေ့လာရန် ပုံနှိပ်ချုပ်လုပ်ထားသော စာအုပ်။ ၂။ (v) ကြိုတင်ဘွတ်ကင်လုပ်သည်။',
+      synonyms: ['volume', 'publication', 'textbook', 'manual', 'handbook', 'novel'],
+      sentences: [
+        { en: 'I am reading an interesting book.', my: 'ကျွန်တော် စိတ်ဝင်စားဖွယ် စာအုပ်တစ်အုပ် ဖတ်နေပါသည်။' },
+        { en: 'This book is very useful for beginners.', my: 'ဤစာအုပ်သည် အစပြုလေ့လာသူများအတွက် အလွန်အသုံးဝင်သည်။' },
+        { en: 'She borrowed three books from the library.', my: 'သူမသည် စာကြည့်တိုက်မှ စာအုပ်သုံးအုပ် ငှားယူခဲ့သည်။' },
+        { en: 'Please open your book to page ten.', my: 'ကျေးဇူးပြု၍ သင့်စာအုပ်၏ စာမျက်နှာ ၁၀ ကို ဖွင့်ပါ။' },
+        { en: 'He loves reading English story books.', my: 'သူသည် အင်္ဂလိပ်ပုံပြင်စာအုပ်များ ဖတ်ရသည်ကို နှစ်သက်သည်။' }
+      ]
+    },
+    school: {
+      posShort: 'n',
+      ipa: "/skuːl/",
+      shortMy: 'ကျောင်း / စာသင်ကျောင်း',
+      senses: [
+        {
+          en: 'A place where children and young people go to receive formal education.',
+          my: 'ကလေးငယ်များနှင့် ကျောင်းသား/သူများ ပညာသင်ကြားရာ စာသင်ကျောင်းကို ဆိုလိုသည်။',
+          example: 'The new school library has over five thousand books.',
+          exampleMy: 'ကျောင်းစာကြည့်တိုက်အသစ်တွင် စာအုပ်ပေါင်း ငါးထောင်ကျော် ရှိပါသည်။',
+          phrases: 'primary school · high school · go to school'
+        },
+        {
+          en: 'A specialised department or institute within a university teaching a particular subject.',
+          my: 'တက္ကသိုလ်အတွင်း ဘာသာရပ်တစ်ခုကို အထူးပြုသင်ကြားသော ဌာန သို့မဟုတ် သင်တန်းကျောင်း။',
+          example: 'She was accepted into the language school this autumn.',
+          exampleMy: 'သူမသည် ယခုဆောင်းဦးရာသီတွင် ဘာသာစကားသင်တန်းကျောင်းသို့ ဝင်ခွင့်ရရှိခဲ့သည်။',
+          phrases: 'language school · law school · business school'
+        }
+      ],
+      expandedMy: '၁။ ကလေးငယ်များနှင့် ကျောင်းသား/သူများ ပညာသင်ကြားရာ စာသင်ကျောင်း။',
+      synonyms: ['academy', 'college', 'institution', 'institute', 'university'],
+      sentences: [
+        { en: 'I walk to school every morning.', my: 'ကျွန်တော် မနက်တိုင်း ကျောင်းသို့ လမ်းလျှောက်သွားသည်။' },
+        { en: 'My school starts at nine o’clock.', my: 'ကျွန်တော့်ကျောင်းသည် ၉ နာရီတွင် စတင်ဖွင့်သည်။' },
+        { en: 'Children learn many subjects at school.', my: 'ကလေးများသည် ကျောင်းတွင် ဘာသာရပ်များစွာ သင်ယူကြသည်။' },
+        { en: 'She made many good friends at school.', my: 'သူမသည် ကျောင်းတွင် သူငယ်ချင်းကောင်းများစွာ ရရှိခဲ့သည်။' },
+        { en: 'School is closed on weekends.', my: 'စနေ၊ တနင်္ဂနွေရက်များတွင် ကျောင်းပိတ်သည်။' }
+      ]
+    },
+    learn: {
+      posShort: 'v',
+      ipa: "/lɜːn/ (UK) · /lɜːrn/ (US)",
+      shortMy: 'သင်ယူသည် / လေ့လာသည်',
+      senses: [
+        {
+          en: 'To gain new knowledge, understanding, or skills through study, practice, or experience.',
+          my: 'စာဖတ်ခြင်း၊ လေ့ကျင့်ခြင်း၊ နားထောင်ခြင်းနှင့် လက်တွေ့အတွေ့အကြုံများမှတစ်ဆင့် အသိပညာနှင့် ကျွမ်းကျင်မှုအသစ်များ တတ်မြောက်အောင် သင်ယူသည်။',
+          example: 'Practising for twenty minutes a day is a great way to learn English.',
+          exampleMy: 'တစ်နေ့လျှင် မိနစ်နှစ်ဆယ် လေ့ကျင့်ခြင်းသည် အင်္ဂလိပ်စာသင်ယူရန် အကောင်းဆုံးနည်းလမ်းဖြစ်သည်။',
+          phrases: 'learn English · learn a new skill · learn by heart'
+        },
+        {
+          en: 'To find out or become aware of a new fact or piece of news.',
+          my: 'သတင်းအချက်အလက် သို့မဟုတ် အကြောင်းအရာအသစ်တစ်ခုကို သိရှိနားလည်လာသည်။',
+          example: 'We were happy to learn that she passed her exam with top marks.',
+          exampleMy: 'သူမ စာမေးပွဲကို အမှတ်အများဆုံးဖြင့် အောင်မြင်ကြောင်း သိရ၍ ကျွန်တော်တို့ ဝမ်းသာခဲ့ကြသည်။',
+          phrases: 'learn the truth · learn about something'
+        }
+      ],
+      expandedMy: '၁။ လေ့ကျင့်မှုနှင့် သင်ကြားမှုမှတစ်ဆင့် အသိပညာနှင့် ကျွမ်းကျင်မှုအသစ်များ တတ်မြောက်အောင် သင်ယူသည်။',
+      synonyms: ['study', 'acquire', 'master', 'grasp', 'discover', 'practise'],
+      sentences: [
+        { en: 'I want to learn English.', my: 'ကျွန်တော် အင်္ဂလိပ်စာ သင်ယူချင်ပါသည်။' },
+        { en: 'We learn new words every day.', my: 'ကျွန်တော်တို့ နေ့စဉ် စကားလုံးအသစ်များ သင်ယူကြသည်။' },
+        { en: 'Children learn quickly through practice.', my: 'ကလေးများသည် လေ့ကျင့်မှုမှတစ်ဆင့် လျင်မြန်စွာ တတ်မြောက်ကြသည်။' },
+        { en: 'It is fun to learn with friends.', my: 'သူငယ်ချင်းများနှင့်အတူ သင်ယူရသည်မှာ ပျော်စရာကောင်းသည်။' },
+        { en: 'She is learning how to speak clearly.', my: 'သူမသည် ရှင်းလင်းပြတ်သားစွာ စကားပြောတတ်အောင် သင်ယူနေသည်။' }
+      ]
+    },
+    study: {
+      posShort: 'v',
+      ipa: "/ˈstʌdi/",
+      shortMy: 'လေ့လာသည် / စာကျက်သည်',
+      senses: [
+        {
+          en: 'To spend time reading, reviewing, and concentrating on a subject in order to understand it thoroughly.',
+          my: 'ကြိယာ (v) အဖြစ် ဘာသာရပ်တစ်ခုခုကို နားလည်တတ်မြောက်စေရန် အချိန်ပေး၍ စာဖတ်ခြင်း၊ စာကျက်ခြင်းနှင့် သေချာစွာ လေ့လာခြင်းကို ဆိုလိုသည်။',
+          example: 'He studies carefully every night to prepare for his entrance exam.',
+          exampleMy: 'သူသည် ဝင်ခွင့်စာမေးပွဲအတွက် ပြင်ဆင်ရန် ညတိုင်း ဂရုတစိုက် စာလေ့လာသည်။',
+          phrases: 'study hard · study abroad · study medicine'
+        },
+        {
+          en: 'As a noun (n): careful research on a topic, or a quiet room used for reading and writing.',
+          my: 'နာမ် (n) အဖြစ် အသုံးပြုပါက လေ့လာသုတေသနပြုချက် သို့မဟုတ် အိမ်တွင်းစာကြည့်ခန်းကို ရည်ညွှန်းသည်။',
+          example: 'A recent study showed that daily reading improves memory.',
+          exampleMy: 'နေ့စဉ်စာဖတ်ခြင်းသည် မှတ်ဉာဏ်ကို တိုးတက်စေကြောင်း မကြာသေးမီက သုတေသနတစ်ခုက ဖော်ပြခဲ့သည်။',
+          phrases: 'a scientific study · a quiet study room'
+        }
+      ],
+      expandedMy: '၁။ (v) ဘာသာရပ်တစ်ခုကို အချိန်ပေး၍ စာဖတ်၊ စာကျက် လေ့လာသည်။ ၂။ (n) လေ့လာသုတေသနပြုချက်၊ စာကြည့်ခန်း။',
+      synonyms: ['learn', 'review', 'examine', 'research', 'read', 'revise'],
+      sentences: [
+        { en: 'I study English for one hour every day.', my: 'ကျွန်တော် နေ့စဉ် အင်္ဂလိပ်စာကို တစ်နာရီကြာ လေ့လာသည်။' },
+        { en: 'They study together in the library.', my: 'သူတို့သည် စာကြည့်တိုက်တွင် အတူတကွ စာလေ့လာကြသည်။' },
+        { en: 'She studies hard for her final exams.', my: 'သူမသည် နောက်ဆုံးစာမေးပွဲအတွက် ကြိုးစားစာကျက်နေသည်။' },
+        { en: 'We need a quiet place to study.', my: 'စာလေ့လာရန် တိတ်ဆိတ်သောနေရာတစ်ခု လိုအပ်ပါသည်။' },
+        { en: 'He plans to study abroad next year.', my: 'သူသည် လာမည့်နှစ်တွင် နိုင်ငံခြား၌ ပညာသင်ရန် စီစဉ်ထားသည်။' }
+      ]
+    },
+    friend: {
+      posShort: 'n',
+      ipa: "/frend/",
+      shortMy: 'သူငယ်ချင်း / မိတ်ဆွေ',
+      senses: [
+        {
+          en: 'A person whom you know well, trust, and enjoy spending time with.',
+          my: 'တစ်ဦးနှင့်တစ်ဦး ခင်မင်ရင်းနှီးပြီး ယုံကြည်စိတ်ချကာ အပြန်အလှန်ကူညီဖေးမတတ်သော သူငယ်ချင်း၊ မိတ်ဆွေကို ဆိုလိုသည်။',
+          example: 'My close friend always encourages me whenever I face a challenge.',
+          exampleMy: 'ကျွန်တော့်ရဲ့ ရင်းနှီးတဲ့သူငယ်ချင်းက အခက်အခဲကြုံတိုင်း အမြဲအားပေးတတ်ပါတယ်။',
+          phrases: 'a best friend · a close friend · make friends'
+        },
+        {
+          en: 'Someone who supports and stands by you in difficult times.',
+          my: 'မိမိဘက်မှ ရပ်တည်အားပေးကူညီတတ်သော မိတ်ဆွေကောင်း။',
+          example: 'A true friend stays loyal even when times are hard.',
+          exampleMy: 'မိတ်ဆွေစစ်သည် အခက်အခဲကြုံတွေ့ချိန်၌ပင် သစ္စာရှိစွာ ရပ်တည်ပေးတတ်သည်။',
+          phrases: 'a true friend · a loyal friend'
+        }
+      ],
+      expandedMy: '၁။ ခင်မင်ရင်းနှီးပြီး ယုံကြည်အားကိုးရသော သူငယ်ချင်း၊ မိတ်ဆွေ။',
+      synonyms: ['companion', 'pal', 'buddy', 'mate', 'colleague', 'ally'],
+      sentences: [
+        { en: 'He is my best friend.', my: 'သူသည် ကျွန်တော့်၏ အကောင်းဆုံးသူငယ်ချင်း ဖြစ်သည်။' },
+        { en: 'A true friend always helps you.', my: 'မိတ်ဆွေစစ်သည် သင့်ကို အမြဲကူညီတတ်သည်။' },
+        { en: 'I met my old friend at the café.', my: 'ကျွန်တော် ကော်ဖီဆိုင်တွင် သူငယ်ချင်းဟောင်းနှင့် တွေ့ခဲ့သည်။' },
+        { en: 'She has many kind friends.', my: 'သူမတွင် စိတ်ထားကောင်းသော သူငယ်ချင်းများစွာ ရှိသည်။' },
+        { en: 'Good friends listen to each other.', my: 'သူငယ်ချင်းကောင်းများသည် တစ်ဦးစကားကို တစ်ဦး နားထောင်ပေးကြသည်။' }
+      ]
+    }
+  };
+
+  function getPosShortCode(posStr) {
+    const first = (posStr || '').split(/[\s/,]+/)[0].toLowerCase();
+    if (first === 'n' || first === 'noun') return 'n';
+    if (first === 'pl' || first === 'n[pl]') return 'n[pl]';
+    if (first === 'v' || first === 'vb' || first === 'verb' || first === 'aux') return 'v';
+    if (first === 'adj' || first === 'adjective' || first === 'det') return 'adj';
+    if (first === 'adv' || first === 'adverb') return 'adv';
+    if (first === 'prep' || first === 'preposition') return 'prep';
+    if (first === 'conj' || first === 'conjunction') return 'conj';
+    if (first === 'pron' || first === 'pronoun') return 'pron';
+    if (first === 'interj' || first === 'interjection') return 'interj';
+    if (first === 'abbr') return 'abbr';
+    return first || 'n';
+  }
+
+  function getQuickMyanmarInfo(entry) {
+    const low = (entry.word || '').trim().toLowerCase();
+    if (CURATED_MYANMAR_PROFILES[low]) {
+      return CURATED_MYANMAR_PROFILES[low];
+    }
+    const posShort = getPosShortCode(entry.pos);
+    let shortMy = (entry.myShort || '').trim();
+    const fullMy = (entry.myanmar || '').trim();
+    if (!shortMy && fullMy) {
+      const firstLine = fullMy.split(/\n+/)[0].trim();
+      const firstClause = firstLine.split(/[။—\-]/)[0].trim();
+      shortMy = firstClause.length > 52 ? firstClause.slice(0, 50) + '…' : firstClause;
+    }
+    const baseSentences = getBasicExamplesForEntry(entry).slice(0, 5).map((s) => ({ en: s, my: '' }));
+    return {
+      posShort,
+      ipa: entry.phonetic || '',
+      shortMy: shortMy || '',
+      expandedMy: fullMy || '',
+      synonyms: Array.isArray(entry.synonyms) ? entry.synonyms : [],
+      sentences: baseSentences
+    };
+  }
+
   // Curated Simple / Basic Example Sentences (Advanced examples removed per user request)
   const CURATED_EXAMPLES = {
     student: [
@@ -1092,17 +1415,20 @@
       }
     }
 
-    // Merge matching everyday English words (e.g. typing "s" or "st" or "Student" shows student, school, study, speak, etc.!)
+    // Merge matching everyday English words (e.g. typing "s" or "st" or "Student" shows student, students, school, study, etc.!)
     if (/^[a-zA-Z'-]+$/.test(q)) {
       const extraPrefix = [];
-      for (let i = 0; i < COMMON_EVERYDAY_WORDS.length; i++) {
-        const w = COMMON_EVERYDAY_WORDS[i];
+      const extraPool = Array.from(new Set([...Object.keys(CURATED_MYANMAR_PROFILES), ...COMMON_EVERYDAY_WORDS]));
+      for (let i = 0; i < extraPool.length; i++) {
+        const w = extraPool[i];
         if (seenWords.has(w)) continue;
+        const cp = CURATED_MYANMAR_PROFILES[w];
+        const previewLine = cp ? `(${cp.posShort}) ${cp.shortMy}` : '';
         if (w === q) {
-          exact.unshift({ id: 'online:' + w, word: w, lower: w, pos: '', myanmar: 'Tap for English & Myanmar meaning', definition: '', isEverydaySuggestion: true });
+          exact.unshift({ id: 'online:' + w, word: w, lower: w, pos: cp ? cp.posShort : '', myShort: cp ? cp.shortMy : '', myanmar: previewLine, definition: '', isEverydaySuggestion: true });
           seenWords.add(w);
         } else if (w.startsWith(q)) {
-          extraPrefix.push({ id: 'online:' + w, word: w, lower: w, pos: '', myanmar: 'Tap for English & Myanmar meaning', definition: '', isEverydaySuggestion: true });
+          extraPrefix.push({ id: 'online:' + w, word: w, lower: w, pos: cp ? cp.posShort : '', myShort: cp ? cp.shortMy : '', myanmar: previewLine, definition: '', isEverydaySuggestion: true });
           seenWords.add(w);
         }
       }
@@ -1276,6 +1602,7 @@
         examples: apiExamples,
         synonyms: apiSynonyms,
         antonyms: apiAntonyms,
+        myShort: myHead || '',
         myanmar: myDef || 'မြန်မာဘာသာပြန် မရရှိနိုင်ပါ။',
         seeAlso: relatedMatches,
         page: 0,
@@ -1292,16 +1619,18 @@
     } catch {
       // Even when offline, show a clean single-word card so the user can STILL listen to British pronunciation of that exact word!
       const relatedMatches = getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word);
+      const curated = CURATED_MYANMAR_PROFILES[clean.toLowerCase()];
       const offlineWordEntry = {
         id: 'online:' + clean.toLowerCase(),
         word: clean,
         lower: clean.toLowerCase(),
         homograph: '',
-        pos: '',
+        pos: curated ? curated.posShort : '',
         phonetic: '',
         related: '',
-        definition: `"${clean}" is not an exact headword in the offline Longman linguistics PDF. Connect to the internet to fetch its general English definition, or tap a related Longman term below.`,
-        myanmar: `"${clean}" စကားလုံးသည် Offline PDF ထဲတွင် သီးခြားခေါင်းစဉ်အဖြစ် မပါဝင်သေးပါ။ ယခုစကားလုံးတစ်လုံးတည်း၏ British အသံထွက်ကို Listen နှိပ်၍ ချက်ချင်းနားထောင်နိုင်ပြီး အင်တာနက်ဖွင့်ထားပါက အပြည့်အစုံ ရှာဖွေနိုင်ပါသည်။`,
+        definition: `"${clean}" is an everyday English word. Connect to the internet for additional online dictionary senses, or tap the Myanmar meaning bar above for detailed explanation and example sentences.`,
+        myShort: curated ? curated.shortMy : '',
+        myanmar: curated ? curated.expandedMy : `"${clean}" စကားလုံး၏ British / American အသံထွက်ကို ချက်ချင်းနားထောင်နိုင်ပြီး အင်တာနက်ဖွင့်ထားပါက အပြည့်အစုံ ရှာဖွေနိုင်ပါသည်။`,
         seeAlso: relatedMatches,
         page: 0,
         isOnline: true
@@ -1445,31 +1774,30 @@
     }
 
     visible.forEach((entry) => {
-      const saved = isWordSaved(entry.id);
       const row = document.createElement('div');
       row.className = 'word-list-item' + (state.selectedId === entry.id ? ' selected' : '');
       row.setAttribute('role', 'listitem');
 
-      const preview = entry.myanmar || entry.definition;
+      const qInfo = getQuickMyanmarInfo(entry);
+      const posLow = qInfo.posShort;
+      const myLine = entry.isEverydaySuggestion
+        ? (entry.myanmar || '')
+        : (qInfo.shortMy ? `(${posLow}) ${qInfo.shortMy}` : '');
+
       row.innerHTML = `
         <div class="wli-content">
           <div class="wli-top">
             <span class="wli-word">${state.query ? highlightMatch(entry.word, state.query) : escapeHtml(entry.word)}</span>
             ${entry.homograph ? `<span class="wli-homograph">${escapeHtml(entry.homograph)}</span>` : ''}
-            ${entry.pos ? `<span class="wli-pos">${escapeHtml(entry.pos)}</span>` : ''}
           </div>
-          <div class="wli-my">${escapeHtml(preview.slice(0, 120))}</div>
+          ${myLine ? `<div class="wli-my">${escapeHtml(myLine)}</div>` : ''}
         </div>
         <div class="wli-actions">
-          <button type="button" class="wli-icon-btn wli-speak" title="British pronunciation (en-GB)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="wli-icon-btn wli-speak" title="Pronounce ${escapeHtml(entry.word)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            </svg>
-          </button>
-          <button type="button" class="wli-icon-btn wli-save ${saved ? 'saved' : ''}" title="${saved ? 'Remove from Saved' : 'Save word'}">
-            <svg viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
             </svg>
           </button>
         </div>
@@ -1479,15 +1807,6 @@
         if (ev.target.closest('.wli-speak')) {
           ev.stopPropagation();
           speakBritish(entry.word);
-          return;
-        }
-        if (ev.target.closest('.wli-save')) {
-          ev.stopPropagation();
-          if (entry.isEverydaySuggestion) {
-            lookupWordOnline(entry.word);
-          } else {
-            toggleSaveWord(entry);
-          }
           return;
         }
         if (entry.isEverydaySuggestion) {
@@ -1552,6 +1871,7 @@
 
     const enHtml = formatEnglishDefinition(entry.definition);
     const myHtml = formatMyanmarDefinition(entry.myanmar);
+    const quickMy = getQuickMyanmarInfo(entry);
     const allExList = getBasicExamplesForEntry(entry);
     const matchedPosKeys = detectEntryPosKeys(entry);
     const activePosKey = matchedPosKeys[0] || 'noun';
@@ -1594,16 +1914,17 @@
     const pos8CardHtml = `
       <section class="pos8-card">
         <div class="card-label-row" style="margin-bottom:4px;">
-          <span class="lang-pill en-pill">8 Parts of Speech &amp; Word Functions</span>
-          <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-myanmar);">ဝါစင်္ဂ ၈ မျိုးနှင့် လုပ်ဆောင်ချက်</span>
+          <span class="lang-pill en-pill">8 Parts of Speech</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-myanmar);">ဝါစင်္ဂ ၈ မျိုး</span>
         </div>
         <div class="pos8-grid" id="pos8Grid">
           ${EIGHT_PARTS_OF_SPEECH.map((p) => {
             const isMatched = matchedPosKeys.includes(p.key);
             const isSelected = p.key === activePosKey;
+            const shortCode = getPosShortCode(p.key);
             return `
               <button type="button" class="pos8-chip ${isMatched ? 'matched' : ''} ${isSelected ? 'selected' : ''}" data-pos8-key="${p.key}">
-                <strong>${p.name}</strong>
+                <strong>(${shortCode}) ${p.name}</strong>
                 <small>${p.my}</small>
               </button>
             `;
@@ -1694,119 +2015,211 @@
     const isSingleQueryMatch = qClean && /^[a-zA-Z'-]+$/.test(qClean) && entry.lower.includes(qClean.toLowerCase()) && entry.lower !== qClean.toLowerCase();
     const primarySpeakTarget = isSingleQueryMatch ? qClean : entry.word;
 
+    const combinedSynonyms = Array.from(new Set([
+      ...(quickMy.synonyms || []),
+      ...(expandedWf.synonyms || []),
+      ...(entry.synonyms || [])
+    ])).slice(0, 18);
+
+    const ipaDisplay = quickMy.ipa || entry.phonetic || '';
+
     els.wordDetailView.innerHTML = `
-      <div class="detail-topbar">
-        <button type="button" class="mobile-back-btn" id="mobileBackBtn">
+      <!-- Clean Classic Blue Detail Action Bar (< Search | ★ | 🔊 | Share) -->
+      <div class="detail-blue-bar">
+        <button type="button" class="detail-blue-back" id="mobileBackBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>Back (နောက်သို့)</span>
+          <span>Search</span>
         </button>
-        <span class="source-badge ${entry.isOnline ? 'online' : ''}">
-          ${entry.isOnline ? 'Exact Word Lookup' : `Longman PDF &middot; p.${entry.page}`}
-        </span>
-        <button type="button" class="mini-action-btn" id="detailHomeBtn">
-          Home &middot; ပင်မစာမျက်နှာ
-        </button>
-      </div>
 
-      <div class="headword-block">
-        <div class="headword-title-wrap">
-          <h2 class="headword-title">
-            ${escapeHtml(entry.word)}
-            ${entry.homograph ? `<span class="headword-homograph" title="Homograph ${escapeHtml(entry.homograph)}">${escapeHtml(entry.homograph)}</span>` : ''}
-          </h2>
-          <div class="headword-meta">
-            ${entry.pos ? `<span class="pos-pill">${escapeHtml(entry.pos)}${posMy ? ` <span class="pos-my">&middot; ${posMy}</span>` : ''}</span>` : ''}
-            ${entry.phonetic ? `<span class="phonetic-pill">${escapeHtml(entry.phonetic)}</span>` : ''}
-            ${entry.related ? `<span class="related-pill">${escapeHtml(entry.related)}</span>` : ''}
-          </div>
-        </div>
-
-        <div class="voice-profile-panel">
-          <div class="voice-profile-row">
-            <button type="button" id="detailSpeakUkBtn" class="speak-btn" title="Listen in British English (UK)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-              <span>${isSingleQueryMatch ? `"${escapeHtml(primarySpeakTarget)}"` : 'British'}</span>
-              <span class="uk-flag-tag">UK</span>
-            </button>
-
-            <button type="button" id="detailSpeakUsBtn" class="speak-btn us-btn" title="Listen in American English (USA)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-              <span>${isSingleQueryMatch ? `"${escapeHtml(primarySpeakTarget)}"` : 'American'}</span>
-              <span class="uk-flag-tag">USA</span>
-            </button>
-          </div>
+        <div class="detail-blue-actions">
+          <button type="button" id="detailBarSaveBtn" class="detail-bar-action ${saved ? 'saved' : ''}" title="${saved ? 'Saved' : 'Save word'}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </button>
+          <button type="button" id="detailBarSpeakBtn" class="detail-bar-action" title="Listen (${state.settings.voiceAccent === 'us' ? 'USA' : 'UK'})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+          <button type="button" id="detailBarCopyBtn" class="detail-bar-action" title="Copy word & meaning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="${stackClass}">
-        ${showEn ? `
-          <section class="explanation-card english-card">
-            <div class="card-label-row">
-              <span class="lang-pill en-pill">English Explanation</span>
-              <div class="card-mini-actions">
-                <button type="button" class="mini-action-btn" id="speakEnUkBtn" title="Read explanation in British voice">🔊 UK</button>
-                <button type="button" class="mini-action-btn" id="speakEnUsBtn" title="Read explanation in American voice">🔊 USA</button>
-                <button type="button" class="mini-action-btn" id="copyEnBtn">Copy</button>
+      <div class="classic-entry-body">
+        ${didYouMeanHtml}
+
+        <!-- Line 1: Lowercase (n) Myanmar Quick Meaning -->
+        ${quickMy.shortMy ? `<p class="classic-top-my">(${escapeHtml(quickMy.posShort)}) ${escapeHtml(quickMy.shortMy)}</p>` : ''}
+
+        <!-- Line 2: Headword + UK/US Phonetics + italic POS -->
+        <div class="classic-headword-line">
+          <span class="classic-hw">${escapeHtml(entry.word)}${entry.homograph ? `<sup>${escapeHtml(entry.homograph)}</sup>` : ''}</span>
+          ${ipaDisplay ? `<span class="classic-ipa">${escapeHtml(ipaDisplay)}</span>` : ''}
+          <span class="classic-pos-italic">${escapeHtml(quickMy.posShort)}</span>
+        </div>
+
+        <!-- Clean Compact UK / USA Pronunciation Pills -->
+        <div class="classic-voice-row">
+          <button type="button" id="detailSpeakUkBtn" class="classic-voice-pill" title="Listen in British English (UK)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span>British (UK)</span>
+          </button>
+          <button type="button" id="detailSpeakUsBtn" class="classic-voice-pill us" title="Listen in American English (USA)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span>American (USA)</span>
+          </button>
+        </div>
+
+        <!-- Bilingual Senses (English + Myanmar Explanation + Full English Example Sentence per meaning) -->
+        ${Array.isArray(quickMy.senses) && quickMy.senses.length > 0 ? `
+          <div class="classic-senses-list">
+            ${quickMy.senses.map((s, idx) => `
+              <div class="classic-sense-item">
+                ${showEn ? `
+                  <div class="classic-sense-en-row">
+                    <span class="sense-num">${idx + 1}</span>
+                    <span class="classic-sense-en">${escapeHtml(s.en)}</span>
+                  </div>
+                ` : ''}
+                ${showMy ? `<p class="classic-sense-my">${showEn ? '' : `<span class="sense-num">${idx + 1}</span>`}${escapeHtml(s.my)}</p>` : ''}
+                ${s.example ? `
+                  <div class="classic-sense-ex-box">
+                    <div class="classic-sense-ex-text">
+                      <p class="classic-sense-ex-en">${highlightExampleWord(s.example, entry.word)}</p>
+                      ${showMy && s.exampleMy ? `<p class="classic-sense-ex-my">${escapeHtml(s.exampleMy)}</p>` : ''}
+                      ${s.phrases ? `<p class="classic-sense-phrases">${escapeHtml(s.phrases)}</p>` : ''}
+                    </div>
+                    <button type="button" class="example-speak-btn" data-sense-speak="${idx}" title="Listen to example sentence">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                    </button>
+                  </div>
+                ` : ''}
               </div>
+            `).join('')}
+          </div>
+        ` : `
+          <!-- Standard Bilingual Entry: English Explanation + Myanmar Explanation -->
+          ${showEn ? `
+            <div class="classic-en-sub" style="border-top:none;padding-top:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent);">English Explanation</strong>
+                <div class="card-mini-actions">
+                  <button type="button" class="mini-action-btn" id="speakEnUkBtn">🔊 UK</button>
+                  <button type="button" class="mini-action-btn" id="speakEnUsBtn">🔊 USA</button>
+                  <button type="button" class="mini-action-btn" id="copyEnBtn">Copy</button>
+                </div>
+              </div>
+              ${enHtml}
             </div>
-            ${didYouMeanHtml}
-            <div class="english-body">${enHtml}</div>
-            ${examplesHtml}
-            ${wfBlockHtml}
+          ` : ''}
+          ${showMy ? `
+            <div class="classic-def-text">${formatMyanmarDefinition(quickMy.expandedMy || entry.myanmar)}</div>
+          ` : ''}
+        `}
+
+        <!-- Soft Gray Rounded Box: More Examples (4-5 bilingual sentences with speaker!) -->
+        ${quickMy.sentences.length > 0 ? `
+          <section class="classic-gray-box">
+            <h3 class="classic-box-heading">
+              <span>More Examples</span>
+              <span style="display:flex;gap:6px;">
+                <button type="button" class="mini-action-btn" id="translateExamplesBtn">🇲🇲 မြန်မာပြန်</button>
+                <button type="button" class="mini-action-btn" id="readAllExamplesBtn">🔊 All</button>
+              </span>
+            </h3>
+            <ul class="classic-bullet-list" id="myQuickExList">
+              ${quickMy.sentences.map((sObj, si) => `
+                <li class="classic-bullet-item">
+                  <div class="classic-bullet-text">
+                    <div><span class="classic-bullet-dot">&bull;</span>${highlightExampleWord(sObj.en, entry.word)}</div>
+                    <div class="classic-bullet-my ${sObj.my ? '' : 'hidden'}" data-ex-my="${si}">${escapeHtml(sObj.my || '')}</div>
+                  </div>
+                  <button type="button" class="example-speak-btn" data-ex-speak="${si}" title="Listen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                  </button>
+                </li>
+              `).join('')}
+            </ul>
           </section>
         ` : ''}
 
-        ${showMy ? `
-          <section class="explanation-card myanmar-card">
-            <div class="card-label-row">
-              <span class="lang-pill my-pill">မြန်မာလို အဓိပ္ပာယ် ရှင်းလင်းချက်</span>
-              <div class="card-mini-actions">
-                <button type="button" class="mini-action-btn" id="copyMyBtn">Copy မြန်မာ</button>
-                <button type="button" class="mini-action-btn" id="copyBothBtn">Copy Both</button>
-              </div>
-            </div>
-            <div class="myanmar-body">${myHtml}</div>
+        <!-- Soft Gray Rounded Box: Synonyms -->
+        ${combinedSynonyms.length > 0 ? `
+          <section class="classic-gray-box">
+            <h3 class="classic-box-heading"><span>Synonyms</span></h3>
+            <p class="classic-synonyms-text">
+              ${combinedSynonyms.map((syn) => `<span class="classic-syn-link" data-ref="${escapeHtml(syn)}">${escapeHtml(syn)}</span>`).join(', ')}
+            </p>
           </section>
         ` : ''}
-      </div>
 
-      <div style="margin-top:18px;">
+        <!-- Word Functions & Detailed Definitions -->
+        ${wfBlockHtml}
+
+        <!-- 8 Parts of Speech (lowercase tags) -->
         ${pos8CardHtml}
-      </div>
 
-      ${saved ? `
-        <div class="note-card">
-          <label for="personalNoteInput">Personal Study Note &middot; ကိုယ်ပိုင်မှတ်စု</label>
-          <textarea id="personalNoteInput" class="note-textarea" placeholder="Add your own example or note for this saved word... (မှတ်စုရေးရန်)">${escapeHtml(userNote)}</textarea>
-        </div>
-      ` : ''}
-
-      ${state.settings.showCrossRef && validRefs.length > 0 ? `
-        <div class="crossref-section">
-          <h3 class="crossref-title">Related Terms &middot; ဆက်စပ်စကားလုံးများ (See Also)</h3>
-          <div class="crossref-chips">
-            ${validRefs.map((ref) => `<button type="button" class="crossref-chip" data-ref="${escapeHtml(ref)}">${escapeHtml(ref)}</button>`).join('')}
+        ${saved ? `
+          <div class="note-card">
+            <label for="personalNoteInput">Personal Study Note &middot; ကိုယ်ပိုင်မှတ်စု</label>
+            <textarea id="personalNoteInput" class="note-textarea" placeholder="Add your own note...">${escapeHtml(userNote)}</textarea>
           </div>
-        </div>
-      ` : ''}
+        ` : ''}
+
+        ${state.settings.showCrossRef && validRefs.length > 0 ? `
+          <div class="crossref-section">
+            <h3 class="crossref-title">See Also</h3>
+            <div class="crossref-chips">
+              ${validRefs.map((ref) => `<button type="button" class="crossref-chip" data-ref="${escapeHtml(ref)}">${escapeHtml(ref)}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
     `;
 
-    // Wire Detail View interactions
+    // Wire Detail View interactions (Classic Blue Bar + Voice Pills + More Examples + Synonyms)
     const mobBackBtn = $('mobileBackBtn');
     if (mobBackBtn) {
       mobBackBtn.addEventListener('click', () => {
         document.body.classList.remove('mobile-detail-open');
       });
     }
-    $('detailHomeBtn').addEventListener('click', showHomeView);
+    const barSaveBtn = $('detailBarSaveBtn');
+    if (barSaveBtn) barSaveBtn.addEventListener('click', () => toggleSaveWord(entry));
+    const barSpeakBtn = $('detailBarSpeakBtn');
+    if (barSpeakBtn) barSpeakBtn.addEventListener('click', () => speakBritish(primarySpeakTarget, barSpeakBtn, state.settings.voiceAccent, state.settings.voiceGender));
+    const barCopyBtn = $('detailBarCopyBtn');
+    if (barCopyBtn) {
+      barCopyBtn.addEventListener('click', () =>
+        copyToClipboard(`${entry.word} (${quickMy.posShort}) ${quickMy.shortMy}\n\n${quickMy.expandedMy || entry.myanmar}\n\n${entry.definition}`, 'Copied!')
+      );
+    }
+
     const speakUkBtn = $('detailSpeakUkBtn');
     const speakUsBtn = $('detailSpeakUsBtn');
     speakUkBtn.addEventListener('click', () => {
@@ -1855,7 +2268,7 @@
       });
     }
 
-    // Wire individual example sentence speaker buttons, Read All, and Myanmar translation
+    // Wire Word Functions example speakers
     els.wordDetailView.querySelectorAll('[data-wf-speak]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const ri = Number(btn.dataset.wfSpeak);
@@ -1864,27 +2277,36 @@
       });
     });
 
+    // Wire More Examples speaker buttons, Read All, and Myanmar translation
     els.wordDetailView.querySelectorAll('[data-ex-speak]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.exSpeak);
-        const sentence = allExList[idx];
-        if (sentence) speakBritish(sentence, null, state.settings.voiceAccent, state.settings.voiceGender);
+        const sObj = quickMy.sentences[idx];
+        if (sObj && sObj.en) speakBritish(sObj.en, null, state.settings.voiceAccent, state.settings.voiceGender);
       });
     });
 
     const readAllExBtn = $('readAllExamplesBtn');
     if (readAllExBtn) {
       readAllExBtn.addEventListener('click', () => {
-        speakBritish(allExList.join(' '), null, state.settings.voiceAccent, state.settings.voiceGender);
+        speakBritish(quickMy.sentences.map((s) => s.en).join(' '), null, state.settings.voiceAccent, state.settings.voiceGender);
       });
     }
 
     const trExBtn = $('translateExamplesBtn');
     if (trExBtn) {
       trExBtn.addEventListener('click', async () => {
+        const allMyEls = Array.from(els.wordDetailView.querySelectorAll('[data-ex-my]'));
+        const hasAllText = allMyEls.length > 0 && allMyEls.every((el) => el.textContent.trim().length > 0);
+        if (hasAllText) {
+          const anyHidden = allMyEls.some((el) => el.classList.contains('hidden'));
+          allMyEls.forEach((el) => el.classList.toggle('hidden', !anyHidden));
+          trExBtn.textContent = anyHidden ? '🇲🇲 မြန်မာဖျောက်' : '🇲🇲 မြန်မာပြန်';
+          return;
+        }
         trExBtn.textContent = 'Translating...';
         try {
-          const joined = allExList.join('\n');
+          const joined = quickMy.sentences.map((s) => s.en).join('\n');
           const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(joined)}`);
           if (!res.ok) throw new Error('net');
           const data = await res.json();
@@ -1897,23 +2319,16 @@
               targetEl.classList.remove('hidden');
             }
           });
-          trExBtn.textContent = '🇲🇲 ပြန်ပြီး';
+          trExBtn.textContent = '🇲🇲 မြန်မာဖျောက်';
         } catch {
           trExBtn.textContent = '🇲🇲 မြန်မာပြန်';
-          showToast('ဥပမာဝါကျများ ဘာသာပြန်ရန် အင်တာနက်ဖွင့်ထားပေးပါ။');
+          showToast('ဘာသာပြန်ရန် အင်တာနက်ဖွင့်ထားပေးပါ။');
         }
       });
     }
+
     const copyEnBtn = $('copyEnBtn');
-    if (copyEnBtn) copyEnBtn.addEventListener('click', () => copyToClipboard(`${entry.word} (${entry.pos})\n${entry.definition}`, 'English explanation copied!'));
-    const copyMyBtn = $('copyMyBtn');
-    if (copyMyBtn) copyMyBtn.addEventListener('click', () => copyToClipboard(`${entry.word}\n${entry.myanmar}`, 'မြန်မာရှင်းလင်းချက် ကူးယူပြီးပါပြီ!'));
-    const copyBothBtn = $('copyBothBtn');
-    if (copyBothBtn) {
-      copyBothBtn.addEventListener('click', () =>
-        copyToClipboard(`${entry.word} (${entry.pos})\n\n[English]\n${entry.definition}\n\n[မြန်မာ]\n${entry.myanmar}`, 'English + Myanmar copied!')
-      );
-    }
+    if (copyEnBtn) copyEnBtn.addEventListener('click', () => copyToClipboard(`${entry.word} (${quickMy.posShort})\n${entry.definition}`, 'English definition copied!'));
 
     const noteInput = $('personalNoteInput');
     if (noteInput) {
@@ -1923,7 +2338,7 @@
       });
     }
 
-    els.wordDetailView.querySelectorAll('.crossref-chip').forEach((chip) => {
+    els.wordDetailView.querySelectorAll('.crossref-chip, .classic-syn-link').forEach((chip) => {
       chip.addEventListener('click', () => jumpToTerm(chip.dataset.ref));
     });
   }
@@ -2492,7 +2907,7 @@
         <div class="about-logo-center">
           <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" />
           <h3 style="margin:4px 0 0;">AGX English- Myanmar Dictionary</h3>
-          <span class="pos-pill">Version 1.2.0 &middot; iPhone &amp; Android</span>
+          <span class="pos-pill">Version 1.3.0 &middot; iPhone &amp; Android</span>
         </div>
         <div class="tool-result-box my-box">
           <p style="margin:0 0 8px;"><strong>AGX English- Myanmar Dictionary</strong> သည် အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British English (en-GB)</strong> အသံထွက်ဖြင့် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။</p>
