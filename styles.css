@@ -1765,10 +1765,10 @@ html, body {
 
 .classic-top-my {
   font-family: var(--font-myanmar), var(--font-ui);
-  font-size: calc(18px * var(--reading-scale));
+  font-size: calc(17px * var(--reading-scale));
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.55;
+  line-height: 1.65;
   margin: 0;
 }
 
@@ -1777,13 +1777,14 @@ html, body {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 2px 0 4px;
+  margin: 0;
 }
 
 .classic-hw {
-  font-size: calc(20px * var(--reading-scale));
-  font-weight: 700;
+  font-size: calc(24px * var(--reading-scale));
+  font-weight: 800;
   color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 .classic-ipa {

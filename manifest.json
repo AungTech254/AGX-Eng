@@ -1,13 +1,13 @@
 {
   "name": "AGX English- Myanmar Dictionary",
-  "short_name": "AGX Dictionary",
-  "description": "Offline English-Myanmar Bilingual Dictionary with British English (en-GB) voice pronunciation, bookmarks, and customizable settings.",
+  "short_name": "AGX Dict",
+  "description": "Offline English-Myanmar Bilingual Dictionary (8,719+ entries) with British (UK) & American (USA) Male/Female voice pronunciation, bookmarks, and customizable settings.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0f172a",
-  "theme_color": "#1d4ed8",
+  "background_color": "#ffffff",
+  "theme_color": "#1e88e5",
   "lang": "en",
   "categories": ["education", "books", "reference"],
   "icons": [

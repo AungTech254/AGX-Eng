@@ -454,8 +454,288 @@
         { en: 'She has many kind friends.', my: 'သူမတွင် စိတ်ထားကောင်းသော သူငယ်ချင်းများစွာ ရှိသည်။' },
         { en: 'Good friends listen to each other.', my: 'သူငယ်ချင်းကောင်းများသည် တစ်ဦးစကားကို တစ်ဦး နားထောင်ပေးကြသည်။' }
       ]
+    },
+    use: {
+      posShort: 'v',
+      ipa: "/juːz/ (v) · /juːs/ (n)",
+      shortMy: 'အသုံးပြုသည်၊ သုံးစွဲသည်၊ အသုံးချသည်၊ လက်တွေ့သုံးသည်၊ ကိုင်တွယ်သုံးစွဲသည်၊ မှီဝဲသည်',
+      senses: [
+        {
+          en: 'To employ a tool, method, object, or resource to accomplish a task or purpose.',
+          my: 'ကိရိယာ၊ နည်းလမ်း၊ ပစ္စည်း သို့မဟုတ် အရင်းအမြစ်တစ်ခုခုကို ရည်ရွယ်ချက်တစ်ခုအတွက် အသုံးပြုသည်၊ သုံးစွဲသည်၊ အသုံးချသည်။',
+          example: 'We use this dictionary every day to check pronunciation and meanings.',
+          exampleMy: 'ကျွန်တော်တို့သည် အသံထွက်နှင့် အဓိပ္ပာယ်များ စစ်ဆေးရန် ဤအဘိဓာန်ကို နေ့စဉ် အသုံးပြုကြသည်။',
+          phrases: 'use a phone · use wisely · make good use of'
+        },
+        {
+          en: 'As a noun (n): the act of using something, or the practical value it provides.',
+          my: 'နာမ် (n) အဖြစ် အသုံးပြုခြင်း၊ သုံးစွဲခြင်း၊ အသုံးဝင်ခြင်း ဟူ၍ အဓိပ္ပာယ်ရသည်။',
+          example: 'Regular use of English builds confidence and fluency.',
+          exampleMy: 'အင်္ဂလိပ်စာကို ပုံမှန်အသုံးပြုခြင်းသည် ယုံကြည်မှုနှင့် သွက်လက်မှုကို တည်ဆောက်ပေးသည်။',
+          phrases: 'daily use · practical use · in use'
+        }
+      ],
+      expandedMy: '၁။ (v) အသုံးပြုသည်၊ သုံးစွဲသည်၊ အသုံးချသည်၊ လက်တွေ့သုံးသည်၊ ကိုင်တွယ်သုံးစွဲသည်၊ မှီဝဲသည်။\n၂။ (n) အသုံးပြုခြင်း၊ သုံးစွဲခြင်း၊ အသုံးဝင်ခြင်း။',
+      synonyms: ['utilize', 'employ', 'apply', 'operate', 'handle', 'consume'],
+      sentences: [
+        { en: 'May I use your pen for a moment?', my: 'ခဏလောက် သင့်ဘောပင်ကို သုံးလို့ရမလား?' },
+        { en: 'She uses a laptop for her daily studies.', my: 'သူမသည် နေ့စဉ်စာလေ့လာရန် လက်ပ်တော့ကို အသုံးပြုသည်။' },
+        { en: 'Always use polite language when speaking to elders.', my: 'လူကြီးသူမများနှင့် စကားပြောသည့်အခါ ယဉ်ကျေးသောစကားကို အမြဲသုံးစွဲပါ။' },
+        { en: 'This app is very easy to use on both Android and iPhone.', my: 'ဤအက်ပ်သည် Android ရော iPhone တွင်ပါ အသုံးပြုရန် အလွန်လွယ်ကူသည်။' }
+      ]
+    },
+    suggest: {
+      posShort: 'v',
+      ipa: "/səˈdʒest/",
+      shortMy: 'အကြံပြုသည်၊ တင်ပြသည်၊ အဆိုပြုသည်၊ ညွှန်ပြသည်၊ သဘောပေါက်စေသည်၊ စိတ်ထဲ ထင်မြင်စေသည်',
+      senses: [
+        {
+          en: 'To put forward an idea, plan, or option for someone to consider.',
+          my: 'အကြံဉာဏ်၊ အစီအစဉ် သို့မဟုတ် ရွေးချယ်စရာတစ်ခုကို စဉ်းစားနိုင်ရန် အကြံပြုသည်၊ တင်ပြသည်၊ အဆိုပြုသည်။',
+          example: 'I suggest that we practise speaking English for twenty minutes each day.',
+          exampleMy: 'ကျွန်တော်တို့ တစ်နေ့လျှင် မိနစ်နှစ်ဆယ် အင်္ဂလိပ်စကားပြော လေ့ကျင့်ကြရန် အကြံပြုပါသည်။',
+          phrases: 'suggest an idea · suggest a plan · strongly suggest'
+        },
+        {
+          en: 'To indicate, imply, or bring a thought indirectly to someone’s mind.',
+          my: 'အချက်အလက် သို့မဟုတ် အရိပ်အမြွက်ဖြင့် ညွှန်ပြသည်၊ သဘောပေါက်စေသည်၊ စိတ်ထဲ ထင်မြင်စေသည်။',
+          example: 'Recent evidence suggests that regular reading improves vocabulary rapidly.',
+          exampleMy: 'ပုံမှန်စာဖတ်ခြင်းသည် ဝေါဟာရကို လျင်မြန်စွာ တိုးတက်စေကြောင်း မကြာသေးမီက အထောက်အထားများက ညွှန်ပြနေသည်။',
+          phrases: 'evidence suggests · results suggest'
+        }
+      ],
+      expandedMy: '၁။ အကြံပြုသည်၊ တင်ပြသည်၊ အဆိုပြုသည်၊ ညွှန်ပြသည်၊ သဘောပေါက်စေသည်၊ စိတ်ထဲ ထင်မြင်စေသည်။',
+      synonyms: ['propose', 'recommend', 'advise', 'indicate', 'imply', 'hint'],
+      sentences: [
+        { en: 'Could you suggest a good English grammar book?', my: 'အင်္ဂလိပ်သဒ္ဒါစာအုပ်ကောင်းတစ်အုပ် အကြံပြုပေးနိုင်မလား?' },
+        { en: 'She suggested meeting early in the morning.', my: 'သူမသည် နံနက်စောစော တွေ့ဆုံရန် အဆိုပြုခဲ့သည်။' },
+        { en: 'The clouds suggest that it will rain soon.', my: 'တိမ်တိုက်များက မကြာမီ မိုးရွာတော့မည်ကို ညွှန်ပြနေသည်။' },
+        { en: 'Our teacher suggested reviewing five new words every night.', my: 'ကျွန်တော်တို့၏ ဆရာက ညတိုင်း စကားလုံးအသစ် ငါးလုံး ပြန်လေ့ကျင့်ရန် အကြံပြုခဲ့သည်။' }
+      ]
+    },
+    clear: {
+      posShort: 'adj',
+      ipa: "/klɪə(r)/ (UK) · /klɪr/ (US)",
+      shortMy: 'ရှင်းလင်းသော၊ ကြည်လင်သော၊ ပြတ်သားသော၊ သိသာထင်ရှားသော',
+      senses: [
+        {
+          en: 'Easy to understand, hear, or see without any confusion or doubt.',
+          my: 'ရှုပ်ထွေးမှုမရှိဘဲ နားလည်ရန်၊ ကြားရန် သို့မဟုတ် မြင်ရန် လွယ်ကူ၍ ရှင်းလင်းသော၊ ပြတ်သားသော၊ သိသာထင်ရှားသော။',
+          example: 'Her pronunciation is very clear and natural.',
+          exampleMy: 'သူမ၏ အသံထွက်သည် အလွန်ရှင်းလင်းပြတ်သားပြီး သဘာဝကျသည်။',
+          phrases: 'a clear explanation · crystal clear · clear voice'
+        },
+        {
+          en: 'Transparent, bright, and free from clouds, dirt, or obstacles.',
+          my: 'တိမ်ကင်းစင်၍ ကြည်လင်သော၊ သန့်ရှင်းသော၊ အတားအဆီးကင်းသော။',
+          example: 'We enjoyed looking at the clear blue sky this morning.',
+          exampleMy: 'ယနေ့နံနက်တွင် ကြည်လင်သော မိုးပြာရောင်ကောင်းကင်ကို ကြည့်ရှုခံစားခဲ့ကြသည်။',
+          phrases: 'clear sky · clear water · clear road'
+        }
+      ],
+      expandedMy: '၁။ (adj) ရှင်းလင်းသော၊ ကြည်လင်သော၊ ပြတ်သားသော၊ သိသာထင်ရှားသော။',
+      synonyms: ['transparent', 'obvious', 'plain', 'distinct', 'lucid', 'bright'],
+      sentences: [
+        { en: 'Please give a clear answer to the question.', my: 'မေးခွန်းအတွက် ရှင်းလင်းသော အဖြေတစ်ခု ပေးပါ။' },
+        { en: 'The mountain water is remarkably clear.', my: 'တောင်ပေါ်ရေသည် အံ့ဩဖွယ် ကြည်လင်သည်။' },
+        { en: 'His instructions were clear and easy to follow.', my: 'သူ၏ ညွှန်ကြားချက်များသည် ပြတ်သားပြီး လိုက်နာရန် လွယ်ကူသည်။' }
+      ]
+    },
+    clearly: {
+      posShort: 'adv',
+      ipa: "/ˈklɪəli/ (UK) · /ˈklɪrli/ (US)",
+      shortMy: 'ရှင်းလင်းစွာ၊ ပြတ်သားစွာ၊ သိသာထင်ရှားစွာ',
+      senses: [
+        {
+          en: 'In a way that is easy to see, hear, or understand without ambiguity.',
+          my: 'နားလည်ရန်၊ ကြားရန် သို့မဟုတ် မြင်ရန် လွယ်ကူပြီး ရှင်းလင်းစွာ၊ ပြတ်သားစွာ။',
+          example: 'Please speak slowly and clearly so everyone can hear you.',
+          exampleMy: 'လူတိုင်းကြားနိုင်စေရန် ဖြည်းဖြည်းနှင့် ရှင်းလင်းပြတ်သားစွာ ပြောပေးပါ။',
+          phrases: 'speak clearly · explain clearly · see clearly'
+        },
+        {
+          en: 'Obviously or beyond any doubt.',
+          my: 'သံသယဖြစ်စရာမလိုဘဲ သိသာထင်ရှားစွာ။',
+          example: 'She clearly worked very hard to achieve these results.',
+          exampleMy: 'ဤရလဒ်များရရှိရန် သူမ အလွန်ကြိုးစားခဲ့ကြောင်း သိသာထင်ရှားစွာ မြင်နိုင်သည်။',
+          phrases: 'clearly visible · clearly understood'
+        }
+      ],
+      expandedMy: '၁။ (adv) ရှင်းလင်းစွာ၊ ပြတ်သားစွာ၊ သိသာထင်ရှားစွာ။',
+      synonyms: ['plainly', 'distinctly', 'obviously', 'evidently', 'explicitly'],
+      sentences: [
+        { en: 'The teacher explained the grammar rule very clearly.', my: 'ဆရာသည် သဒ္ဒါစည်းမျဉ်းကို အလွန်ရှင်းလင်းစွာ ရှင်းပြပေးခဲ့သည်။' },
+        { en: 'I can clearly hear the British accent now.', my: 'အခု ဗြိတိသျှအသံထွက်ကို ပြတ်သားစွာ ကြားနေရပြီ။' },
+        { en: 'Write your name clearly at the top of the page.', my: 'စာမျက်နှာထိပ်တွင် သင့်အမည်ကို ရှင်းလင်းစွာ ရေးပါ။' }
+      ]
+    },
+    at: {
+      posShort: 'prep',
+      ipa: "/æt/ · weak /ət/",
+      shortMy: '၌။ မှာ။ တွင်။ ဝယ်။',
+      senses: [
+        {
+          en: 'Used to indicate an exact place, address, or point where someone or something is located.',
+          my: 'တိကျသော နေရာ၊ လိပ်စာ သို့မဟုတ် တည်နေရာတစ်ခုကို ဖော်ပြရာ၌ (၌၊ မှာ၊ တွင်၊ ဝယ်) ဟု အသုံးပြုသည်။',
+          example: 'I will meet you at the library entrance.',
+          exampleMy: 'ကျွန်တော် သင့်ကို စာကြည့်တိုက်ဝင်ပေါက်၌ တွေ့ဆုံပါမည်။',
+          phrases: 'at school · at home · at the station'
+        },
+        {
+          en: 'Used to specify an exact clock time, moment, or event.',
+          my: 'တိကျသော နာရီအချိန် သို့မဟုတ် အခိုက်အတန့်ကို ဖော်ပြရာတွင် (၌၊ တွင်၊ မှာ) ဟု အသုံးပြုသည်။',
+          example: 'Our English class starts promptly at nine o’clock.',
+          exampleMy: 'ကျွန်တော်တို့၏ အင်္ဂလိပ်စာသင်တန်းသည် ကိုးနာရီတိတိတွင် စတင်သည်။',
+          phrases: 'at 9 o’clock · at noon · at night · at the weekend'
+        },
+        {
+          en: 'Used to express skill level, direction of looking, or a rate/price.',
+          my: 'ကျွမ်းကျင်မှုအဆင့်၊ ဦးတည်ကြည့်ရှုမှု သို့မဟုတ် နှုန်းထားတစ်ခုခုကို ဖော်ပြရာတွင်လည်း သုံးသည်။',
+          example: 'She is very good at speaking English.',
+          exampleMy: 'သူမသည် အင်္ဂလိပ်စကားပြောရာတွင် အလွန်တော်သည်။',
+          phrases: 'good at · look at · at full speed'
+        }
+      ],
+      expandedMy: '၁။ (prep) ၌။ မှာ။ တွင်။ ဝယ်။ (တိကျသော နေရာ၊ အချိန်၊ အခိုက်အတန့်နှင့် ကျွမ်းကျင်မှုတို့ကို ညွှန်ပြသော ဝိဘတ်စကားလုံး။)',
+      synonyms: ['in', 'on', 'by', 'near', 'around'],
+      sentences: [
+        { en: 'She is waiting for us at the bus stop.', my: 'သူမသည် ကျွန်တော်တို့ကို ဘတ်စ်ကားမှတ်တိုင်မှာ စောင့်နေသည်။' },
+        { en: 'The train arrives at seven thirty.', my: 'ရထားသည် ခုနစ်နာရီခွဲတွင် ဆိုက်ရောက်သည်။' },
+        { en: 'Please look at the blackboard carefully.', my: 'ကျေးဇူးပြု၍ ကျောက်သင်ပုန်းကို ဂရုတစိုက် ကြည့်ပါ။' },
+        { en: 'We stay at home on rainy Sundays.', my: 'မိုးရွာသော တနင်္ဂနွေနေ့များတွင် ကျွန်တော်တို့ အိမ်၌ နေကြသည်။' }
+      ]
     }
   };
+
+  // Complete Core English Prepositions (guarantees authentic Myanmar postpositions — never hijacked by online slang!)
+  const PREPOSITION_QUICK_MAP = {
+    at: { my: '၌။ မှာ။ တွင်။ ဝယ်။', ipa: '/æt/ · /ət/', en: 'Indicates a specific place, exact clock time, event, or level of skill.' },
+    in: { my: '၌။ တွင်။ ထဲ၌။ အတွင်း၌။', ipa: '/ɪn/', en: 'Indicates location inside an enclosed area, a period of time, or a language/state.' },
+    on: { my: 'ပေါ်၌။ ပေါ်တွင်။ ၌။ မှာ။', ipa: '/ɒn/ (UK) · /ɑːn/ (US)', en: 'Indicates contact with a surface, a specific day or date, or a topic.' },
+    to: { my: 'သို့။ ထံသို့။ အား။ အထိ။', ipa: '/tuː/ · /tə/', en: 'Indicates movement toward a destination, recipient, limit, or purpose.' },
+    for: { my: 'အတွက်။ ဖို့။ ကြာအောင်။ ကိုယ်စား။', ipa: '/fɔː(r)/ · /fər/', en: 'Indicates purpose, intended recipient, duration of time, or reason.' },
+    with: { my: 'နှင့်။ နှင့်အတူ။ ဖြင့်။ ပါလျက်။', ipa: '/wɪð/', en: 'Indicates accompaniment, instrument used, possession, or agreement.' },
+    by: { my: 'ဖြင့်။ အားဖြင့်။ အနီး၌။ တိုင်အောင်။', ipa: '/baɪ/', en: 'Indicates the agent of an action, method, proximity, or a deadline.' },
+    from: { my: 'မှ။ ထံမှ။ စ၍။ ကြောင့်။', ipa: '/frɒm/ · /frəm/', en: 'Indicates the starting point in space or time, origin, or cause.' },
+    of: { my: '၏။ မှ။ အနက်။ ဖြစ်သော။', ipa: '/ɒv/ · /əv/', en: 'Indicates belonging, relationship, composition, or part of a whole.' },
+    about: { my: 'အကြောင်း။ ခန့်။ ပတ်ဝန်းကျင်၌။', ipa: '/əˈbaʊt/', en: 'Indicates the subject of discussion, an approximate amount, or surrounding area.' },
+    into: { my: 'ထဲသို့။ အတွင်းသို့။ အဖြစ်သို့။', ipa: '/ˈɪntuː/ · /ˈɪntə/', en: 'Indicates movement from outside to inside, or change into a new state.' },
+    onto: { my: 'ပေါ်သို့။ အပေါ်သို့။', ipa: '/ˈɒntuː/ (UK) · /ˈɑːntuː/ (US)', en: 'Indicates movement to a position on top of a surface.' },
+    under: { my: 'အောက်၌။ အောက်တွင်။ အောက်သို့။', ipa: '/ˈʌndə(r)/', en: 'Indicates a position directly below something, or less than an amount.' },
+    over: { my: 'အပေါ်၌။ ကျော်လွန်၍။ ထက်ပို၍။ တစ်လျှောက်။', ipa: '/ˈəʊvə(r)/ (UK) · /ˈoʊvər/ (US)', en: 'Indicates a position higher than something, movement across, or more than a number.' },
+    above: { my: 'အထက်၌။ အပေါ်၌။ ထက်ကျော်လွန်၍။', ipa: '/əˈbʌv/', en: 'Indicates a higher level, position, or rank without touching.' },
+    below: { my: 'အောက်၌။ အောက်ဘက်တွင်။ ထက်နိမ့်၍။', ipa: '/bɪˈləʊ/ (UK) · /bɪˈloʊ/ (US)', en: 'Indicates a lower level, position, or standard than something else.' },
+    between: { my: 'အကြား၌။ နှစ်ခုကြားတွင်။ အလယ်၌။', ipa: '/bɪˈtwiːn/', en: 'Indicates space, time, or relationship separating two points or people.' },
+    among: { my: 'အလယ်၌။ အကြားတွင်။ အများအနက်။', ipa: '/əˈmʌŋ/', en: 'Indicates being surrounded by or included within a group of three or more.' },
+    through: { my: 'မှတစ်ဆင့်။ ဖြတ်သန်း၍။ တစ်လျှောက်။', ipa: '/θruː/', en: 'Indicates movement from one side to the other, or by means of something.' },
+    across: { my: 'ဖြတ်၍။ တစ်ဖက်ကမ်းသို့။ အနှံ့အပြား။', ipa: '/əˈkrɒs/ (UK) · /əˈkrɔːs/ (US)', en: 'Indicates movement from one side to the opposite side of an area.' },
+    before: { my: 'မတိုင်မီ။ ရှေ့၌။ ရှေ့မှောက်တွင်။', ipa: '/bɪˈfɔː(r)/', en: 'Indicates an earlier time, or a position in front of someone or something.' },
+    after: { my: 'ပြီးနောက်။ နောက်၌။ နောက်သို့။', ipa: '/ˈɑːftə(r)/ (UK) · /ˈæftər/ (US)', en: 'Indicates a later time, sequence, or pursuit behind someone.' },
+    during: { my: 'အတွင်း။ ကာလအတွင်း၌။ စဉ်အတွင်း။', ipa: '/ˈdjʊərɪŋ/ (UK) · /ˈdʊrɪŋ/ (US)', en: 'Indicates throughout or at some point within a period of time.' },
+    until: { my: 'တိုင်အောင်။ အထိ။ မတိုင်မီအထိ။', ipa: '/ənˈtɪl/', en: 'Indicates continuing up to a particular time or event.' },
+    since: { my: 'မှစ၍။ ကတည်းက။ နောက်ပိုင်းမှစ၍။', ipa: '/sɪns/', en: 'Indicates from a specific point in the past up to the present.' },
+    near: { my: 'အနီး၌။ အနားတွင်။ နီးကပ်စွာ။', ipa: '/nɪə(r)/ (UK) · /nɪr/ (US)', en: 'Indicates a short distance away in space or time.' },
+    beside: { my: 'ဘေး၌။ အနားတွင်။ ကပ်လျက်။', ipa: '/bɪˈsaɪd/', en: 'Indicates directly next to or at the side of someone or something.' },
+    behind: { my: 'နောက်၌။ နောက်ဘက်တွင်။ နောက်ကျ၍။', ipa: '/bɪˈhaɪnd/', en: 'Indicates at the back of something or lagging in progress.' },
+    without: { my: 'မပါဘဲ။ မရှိဘဲ။ ကင်းမဲ့စွာ။', ipa: '/wɪˈðaʊt/', en: 'Indicates the absence or lack of something or someone.' },
+    against: { my: 'ဆန့်ကျင်၍။ မှီ၍။ တိုက်ခိုက်၍။', ipa: '/əˈɡenst/', en: 'Indicates opposition, contrast, or physical contact pressing upon a surface.' },
+    toward: { my: 'ဆီသို့။ ဘက်သို့။ ဦးတည်၍။', ipa: '/təˈwɔːd/ (UK) · /tɔːrd/ (US)', en: 'Indicates movement or direction facing something or someone.' },
+    towards: { my: 'ဆီသို့။ ဘက်သို့။ ဦးတည်၍။', ipa: '/təˈwɔːdz/ (UK) · /tɔːrdz/ (US)', en: 'Indicates movement, direction, or attitude directed at something.' },
+    around: { my: 'ပတ်လည်၌။ ဝန်းကျင်တွင်။ ခန့်။ အနီးတစ်ဝိုက်။', ipa: '/əˈraʊnd/', en: 'Indicates surrounding on every side, movement in a circle, or an approximate figure.' },
+    along: { my: 'တစ်လျှောက်။ အတိုင်း။ လျှောက်၍။', ipa: '/əˈlɒŋ/ (UK) · /əˈlɔːŋ/ (US)', en: 'Indicates movement following the length of a path, road, or line.' },
+    inside: { my: 'အတွင်း၌။ အထဲတွင်။ အတွင်းသို့။', ipa: '/ˌɪnˈsaɪd/', en: 'Indicates within the inner part or boundaries of something.' },
+    outside: { my: 'အပြင်၌။ အပြင်ဘက်တွင်။ ပြင်ပ၌။', ipa: '/ˌaʊtˈsaɪd/', en: 'Indicates beyond the outer boundaries or exterior of a place.' },
+    upon: { my: 'အပေါ်၌။ အပေါ်တွင်။ ၌။', ipa: '/əˈpɒn/ (UK) · /əˈpɑːn/ (US)', en: 'Formal equivalent of "on", indicating position on a surface or immediately after an event.' },
+    within: { my: 'အတွင်း၌။ မကျော်လွန်ဘဲ။ အတွင်းတွင်။', ipa: '/wɪˈðɪn/', en: 'Indicates inside a particular limit of time, distance, or area.' },
+    off: { my: 'မှခွာ၍။ အဝေးသို့။ အောက်သို့။', ipa: '/ɒf/ (UK) · /ɔːf/ (US)', en: 'Indicates separation, removal, or distance away from a surface or place.' },
+    beyond: { my: 'ကျော်လွန်၍။ ဟိုဘက်၌။ ထက်လွန်၍။', ipa: '/bɪˈjɒnd/ (UK) · /bɪˈjɑːnd/ (US)', en: 'Indicates further away than a point, or exceeding a limit.' },
+    except: { my: 'မှတစ်ပါး။ မှလွဲ၍။ ချန်လှပ်၍။', ipa: '/ɪkˈsept/', en: 'Indicates excluding a particular person, thing, or case.' },
+    despite: { my: 'သော်လည်း။ ရှိနေသော်ငြားလည်း။ မမှုဘဲ။', ipa: '/dɪˈspaɪt/', en: 'Indicates without being prevented or affected by a difficulty.' },
+    throughout: { my: 'တစ်လျှောက်လုံး။ အနှံ့အပြား၌။ အစအဆုံး။', ipa: '/θruːˈaʊt/', en: 'Indicates in every part of a place or during the whole of a period.' },
+    per: { my: 'တစ်…လျှင်။ အလိုက်။ တစ်ခုစီအတွက်။', ipa: '/pɜː(r)/', en: 'Indicates for each unit of time, distance, or measurement.' },
+    via: { my: 'မှတစ်ဆင့်။ လမ်းကြောင်းဖြင့်။ ဖြတ်၍။', ipa: '/ˈvaɪə/', en: 'Indicates travelling through a place or using a particular route or method.' }
+  };
+
+  // Correct phonetic English indefinite article ("a use", "a university", "an hour")
+  function getEnglishArticle(word) {
+    const low = (word || '').trim().toLowerCase();
+    if (!low) return 'a';
+    if (/^(hour|honest|honour|honor|heir|herb)/.test(low)) return 'an';
+    if (/^(use|user|useful|useless|usual|unit|united|union|unique|uniform|university|universal|unicorn|utensil|utility|eu|one|once)/.test(low)) return 'a';
+    return /^[aeiou]/.test(low) ? 'an' : 'a';
+  }
+
+  // Enforce Authentic Myanmar POS Ending Convention across EVERY dictionary entry (offline + online):
+  // - Verb (v) -> every meaning ends in သည်
+  // - Adjective (adj) -> every meaning ends in သော
+  // - Adverb (adv) -> every meaning ends in စွာ
+  // - Noun (n) -> natural concrete noun OR action/abstract noun ending in ခြင်း
+  // - Preposition (prep) -> authentic Myanmar postpositions (၌။ မှာ။ တွင်။ ဝယ်။ ...)
+  function normalizeMyanmarByPos(rawText, posShort, word) {
+    const lowWord = (word || '').trim().toLowerCase();
+    if (posShort === 'prep' && PREPOSITION_QUICK_MAP[lowWord]) {
+      return PREPOSITION_QUICK_MAP[lowWord].my;
+    }
+    let text = (rawText || '').trim();
+    if (!text) return '';
+    // Keep cross-reference / abbreviation explanations intact
+    if (/ကို\s*ကြည့်ပါ|အတိုကောက်/.test(text)) return text;
+
+    const cleanPart = (p) => p.replace(/[။.]+$/g, '').trim();
+    const parts = text.split(/[၊,\/]+/).map(cleanPart).filter(Boolean);
+    if (parts.length === 0) return text;
+
+    if (posShort === 'v') {
+      return parts.map((p) => {
+        if (!/[\u1000-\u109F]/.test(p)) return p;
+        if (/သည်$/.test(p)) return p;
+        if (/(ရန်|ဖို့|ခြင်း|သော|တဲ့|မည်|ပါသည်)$/.test(p)) {
+          return p.replace(/(ရန်|ဖို့|ခြင်း|သော|တဲ့|မည်|ပါသည်)$/, 'သည်');
+        }
+        return p + 'သည်';
+      }).join('၊ ');
+    }
+
+    if (posShort === 'adj') {
+      return parts.map((p) => {
+        if (!/[\u1000-\u109F]/.test(p)) return p;
+        if (/သော$/.test(p)) return p;
+        if (/(ပါသည်|ဖြစ်သည်|သည်|သည့်|တဲ့|စွာ)$/.test(p)) {
+          return p.replace(/(ပါသည်|ဖြစ်သည်|သည်|သည့်|တဲ့|စွာ)$/, 'သော');
+        }
+        return p + 'သော';
+      }).join('၊ ');
+    }
+
+    if (posShort === 'adv') {
+      return parts.map((p) => {
+        if (!/[\u1000-\u109F]/.test(p)) return p;
+        if (/စွာ$/.test(p)) return p;
+        if (/စွာဖြင့်$/.test(p)) return p.replace(/စွာဖြင့်$/, 'စွာ');
+        if (/(ပါသည်|သည်|သော|တဲ့|လျက်)$/.test(p)) {
+          return p.replace(/(ပါသည်|သည်|သော|တဲ့|လျက်)$/, 'စွာ');
+        }
+        return p + 'စွာ';
+      }).join('၊ ');
+    }
+
+    if (posShort === 'n') {
+      const isAbstractOrAction = /(tion|sion|ment|ness|ity|ance|ence|ing|ism|ship|al|age|ure|cy|th)$/.test(lowWord);
+      return parts.map((p) => {
+        if (!/[\u1000-\u109F]/.test(p)) return p;
+        if (/ခြင်း$/.test(p)) return p;
+        if (/(ပါသည်|သည်|ရန်|သော|စွာ)$/.test(p)) {
+          return p.replace(/(ပါသည်|သည်|ရန်|သော|စွာ)$/, 'ခြင်း');
+        }
+        if (isAbstractOrAction && /မှု$/.test(p)) {
+          return p.replace(/မှု$/, 'ခြင်း');
+        }
+        return p;
+      }).join('၊ ');
+    }
+
+    return text;
+  }
 
   function getPosShortCode(posStr) {
     const first = (posStr || '').split(/[\s/,]+/)[0].toLowerCase();
@@ -477,20 +757,84 @@
     if (CURATED_MYANMAR_PROFILES[low]) {
       return CURATED_MYANMAR_PROFILES[low];
     }
+    if (PREPOSITION_QUICK_MAP[low]) {
+      const p = PREPOSITION_QUICK_MAP[low];
+      return {
+        posShort: 'prep',
+        ipa: p.ipa || entry.phonetic || '',
+        shortMy: p.my,
+        senses: [
+          {
+            en: p.en,
+            my: `${p.my} — နေရာ၊ အချိန်၊ ဦးတည်ရာ သို့မဟုတ် ဆက်နွှယ်မှုကို ညွှန်ပြသော ဝိဘတ်စကားလုံးဖြစ်သည်။`,
+            example: (Array.isArray(entry.examples) && entry.examples[0]) ? entry.examples[0] : `We use the preposition "${low}" carefully in English sentences.`,
+            exampleMy: ''
+          }
+        ],
+        expandedMy: `${p.my} (${entry.myanmar || p.en})`,
+        synonyms: Array.isArray(entry.synonyms) ? entry.synonyms : [],
+        sentences: getBasicExamplesForEntry({ ...entry, pos: 'prep' }).slice(0, 5).map((s) => ({ en: s, my: '' }))
+      };
+    }
     const posShort = getPosShortCode(entry.pos);
-    let shortMy = (entry.myShort || '').trim();
+    const rawShort = (entry.myShort || '').trim();
+    let shortMy = rawShort;
     const fullMy = (entry.myanmar || '').trim();
     if (!shortMy && fullMy) {
       const firstLine = fullMy.split(/\n+/)[0].trim();
       const firstClause = firstLine.split(/[။—\-]/)[0].trim();
-      shortMy = firstClause.length > 52 ? firstClause.slice(0, 50) + '…' : firstClause;
+      shortMy = firstClause.length > 68 ? firstClause.slice(0, 66) + '…' : firstClause;
+    }
+    shortMy = normalizeMyanmarByPos(shortMy, posShort, entry.word);
+    // Avoid repeating the exact same quick-meaning headline twice on the detail page
+    let expandedMy = fullMy;
+    if (rawShort && fullMy.startsWith(rawShort + '\n')) {
+      expandedMy = fullMy.slice(rawShort.length + 1).trim();
     }
     const baseSentences = getBasicExamplesForEntry(entry).slice(0, 5).map((s) => ({ en: s, my: '' }));
+
+    // Build uniform numbered bilingual senses for EVERY word (all 8,719+ entries!)
+    // so every word displays the exact clean [1] English -> Myanmar -> Blue-Border Example Box style!
+    const rawEn = (entry.definition || '').trim();
+    const rawMyBody = (expandedMy || fullMy || shortMy || '').trim();
+    let enSenses = [];
+    if (rawEn) {
+      const splitEn = rawEn
+        .replace(/([။.])\s+(?=[2-9]\s+[A-Z(])/g, '$1\n')
+        .split(/\n+|\s+(?=[1-9]\s+\()/)
+        .map((s) => s.replace(/^\d+[\.\)]\s*/, '').replace(/^\d+\s+(?=\()/, '').trim())
+        .filter((s) => s.length > 1);
+      enSenses = splitEn.length > 0 ? splitEn.slice(0, 4) : [rawEn];
+    }
+    const myLines = rawMyBody
+      ? rawMyBody
+          .split(/\n+/)
+          .map((s) => s.replace(/^[၀-၉0-9]+[။.\)]\s*/, '').trim())
+          .filter(Boolean)
+      : [];
+
+    const universalSenses = [];
+    const senseCount = Math.max(enSenses.length, myLines.length > 1 && enSenses.length === 0 ? myLines.length : 0);
+    if (senseCount > 0) {
+      for (let i = 0; i < Math.min(senseCount, 4); i++) {
+        const enText = enSenses[i] || '';
+        const myText = myLines[i] || (i === 0 ? rawMyBody : '');
+        const exObj = baseSentences[i] || (i === 0 ? baseSentences[0] : null);
+        universalSenses.push({
+          en: enText,
+          my: myText,
+          example: exObj ? exObj.en : '',
+          exampleMy: exObj ? exObj.my : ''
+        });
+      }
+    }
+
     return {
       posShort,
       ipa: entry.phonetic || '',
       shortMy: shortMy || '',
-      expandedMy: fullMy || '',
+      expandedMy: expandedMy || fullMy || '',
+      senses: universalSenses,
       synonyms: Array.isArray(entry.synonyms) ? entry.synonyms : [],
       sentences: baseSentences
     };
@@ -601,13 +945,23 @@
     }
 
     const extracted = Array.isArray(entry.examples) ? entry.examples.filter(Boolean) : [];
+    // If entry already carries curated real example sentences (e.g. from vocab-5000.js), show them directly without generic filler!
+    if (extracted.length >= 2) {
+      return extracted.slice(0, 5);
+    }
     const pos = (entry.pos || '').toLowerCase();
     const cap = word.charAt(0).toUpperCase() + word.slice(1);
-    const article = /^[aeiou]/i.test(word) ? 'an' : 'a';
+    const article = getEnglishArticle(word);
     const isSingle = /^[a-zA-Z'-]+$/.test(word);
 
     const basic = [];
-    if (pos.startsWith('v')) {
+    if (pos.startsWith('prep')) {
+      basic.push(
+        `The preposition "${low}" connects words smoothly in a sentence.`,
+        `Pay close attention to how "${low}" is used in everyday English.`,
+        `Practise writing two short sentences with "${low}" today.`
+      );
+    } else if (pos.startsWith('v')) {
       basic.push(
         `We often ${low} in daily life.`,
         `She tries to ${low} every day.`,
@@ -661,7 +1015,7 @@
     const rawWord = (entry.word || '').trim();
     const w = rawWord.toLowerCase();
     const W = rawWord.charAt(0).toUpperCase() + rawWord.slice(1);
-    const art = /^[aeiou]/i.test(w) ? 'an' : 'a';
+    const art = getEnglishArticle(w);
     const pl = pluralizeNoun(w);
     const isSingle = /^[a-zA-Z'-]+$/.test(w);
 
@@ -1125,10 +1479,20 @@
   }
 
   function initDictionaryData() {
-    const raw = Array.isArray(window.AGX_DICTIONARY) ? window.AGX_DICTIONARY : [];
-    DICT = raw.map((item, index) => {
+    const rawPrimary = Array.isArray(window.AGX_DICTIONARY) ? window.AGX_DICTIONARY : [];
+    const rawExtra = Array.isArray(window.AGX_VOCAB_5000) ? window.AGX_VOCAB_5000 : [];
+    const combined = rawPrimary.concat(rawExtra);
+    DICT = [];
+    DICT_MAP = new Map();
+
+    combined.forEach((item, index) => {
       const word = (item.w || item.word || '').trim();
+      if (!word) return;
       const lower = word.toLowerCase();
+      const rawEx = item.ex || item.examples;
+      const examples = Array.isArray(rawEx)
+        ? rawEx.filter(Boolean)
+        : (typeof rawEx === 'string' && rawEx.trim() ? rawEx.split(';;').map((x) => x.trim()).filter(Boolean) : []);
       const entry = {
         id: item.id !== undefined ? item.id : index,
         word,
@@ -1136,17 +1500,20 @@
         letter: /^[a-z]/.test(lower) ? lower[0].toUpperCase() : '#',
         homograph: item.h || item.homograph || '',
         pos: item.p || item.pos || '',
+        phonetic: item.ipa || item.phonetic || '',
+        myShort: item.ms || item.myShort || '',
         related: item.r || item.related || '',
         definition: item.d || item.definition || '',
         myanmar: item.m || item.myanmar || '',
+        examples,
         seeAlso: Array.isArray(item.s || item.seeAlso) ? (item.s || item.seeAlso) : [],
         page: item.pg || item.page || 0,
-        searchBlob: (word + ' ' + (item.r || item.related || '') + ' ' + (item.m || item.myanmar || '')).toLowerCase()
+        searchBlob: (word + ' ' + (item.ms || '') + ' ' + (item.r || item.related || '') + ' ' + (item.m || item.myanmar || '')).toLowerCase()
       };
+      DICT.push(entry);
       if (!DICT_MAP.has(lower)) DICT_MAP.set(lower, entry);
-      return entry;
     });
-    els.aboutCount.textContent = DICT.length.toLocaleString();
+    if (els.aboutCount) els.aboutCount.textContent = DICT.length.toLocaleString();
   }
 
   // =========================================================================
@@ -1521,6 +1888,37 @@
   async function lookupWordOnline(word) {
     const clean = word.trim();
     if (!clean) return;
+    // 0. If the word already exists offline in DICT or CURATED_MYANMAR_PROFILES / PREPOSITION_QUICK_MAP, serve it INSTANTLY!
+    const lowClean = clean.toLowerCase();
+    const offlineExact = DICT_MAP.get(lowClean);
+    if (offlineExact) {
+      selectEntry(offlineExact);
+      return;
+    }
+    if (CURATED_MYANMAR_PROFILES[lowClean] || PREPOSITION_QUICK_MAP[lowClean]) {
+      const cp = CURATED_MYANMAR_PROFILES[lowClean];
+      const pp = PREPOSITION_QUICK_MAP[lowClean];
+      const instantEntry = {
+        id: 'curated:' + lowClean,
+        word: clean,
+        lower: lowClean,
+        homograph: '',
+        pos: cp ? cp.posShort : 'prep',
+        phonetic: cp ? cp.ipa : (pp ? pp.ipa : ''),
+        related: '',
+        definition: cp ? (cp.senses ? cp.senses.map((s, i) => `${i + 1} (${cp.posShort}) ${s.en}`).join('\n') : cp.expandedMy) : pp.en,
+        examples: cp ? cp.sentences.map((s) => s.en) : [],
+        synonyms: cp ? (cp.synonyms || []) : [],
+        myShort: cp ? cp.shortMy : pp.my,
+        myanmar: cp ? cp.expandedMy : pp.my,
+        seeAlso: getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word),
+        page: 0,
+        isOnline: false
+      };
+      selectEntry(instantEntry);
+      return;
+    }
+
     if (!state.settings.onlineFallback) {
       showToast('Online lookup is turned off in Settings.');
       return;
@@ -1589,6 +1987,9 @@
       }
 
       const relatedMatches = getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word);
+      const posShortCode = getPosShortCode(pos);
+      const normalizedHead = normalizeMyanmarByPos(myHead, posShortCode, clean);
+      const fallbackMyDesc = normalizedHead || `"${clean}" (${posShortCode}) ၏ အဓိပ္ပာယ်ကို အထက်ပါ English Explanation တွင် ဖတ်ရှုလေ့လာနိုင်ပါသည်။`;
       const onlineEntry = {
         id: 'online:' + clean.toLowerCase(),
         word: clean,
@@ -1602,8 +2003,8 @@
         examples: apiExamples,
         synonyms: apiSynonyms,
         antonyms: apiAntonyms,
-        myShort: myHead || '',
-        myanmar: myDef || 'မြန်မာဘာသာပြန် မရရှိနိုင်ပါ။',
+        myShort: normalizedHead || '',
+        myanmar: myDef ? (normalizedHead && !myDef.startsWith(normalizedHead) ? `${normalizedHead}\n${myDef}` : myDef) : fallbackMyDesc,
         seeAlso: relatedMatches,
         page: 0,
         isOnline: true
@@ -2061,15 +2462,15 @@
       <div class="classic-entry-body">
         ${didYouMeanHtml}
 
-        <!-- Line 1: Lowercase (n) Myanmar Quick Meaning -->
-        ${quickMy.shortMy ? `<p class="classic-top-my">(${escapeHtml(quickMy.posShort)}) ${escapeHtml(quickMy.shortMy)}</p>` : ''}
-
-        <!-- Line 2: Headword + UK/US Phonetics + italic POS -->
+        <!-- Line 1 (TOP): English Headword + UK/US Phonetics + italic POS -->
         <div class="classic-headword-line">
           <span class="classic-hw">${escapeHtml(entry.word)}${entry.homograph ? `<sup>${escapeHtml(entry.homograph)}</sup>` : ''}</span>
           ${ipaDisplay ? `<span class="classic-ipa">${escapeHtml(ipaDisplay)}</span>` : ''}
           <span class="classic-pos-italic">${escapeHtml(quickMy.posShort)}</span>
         </div>
+
+        <!-- Line 2 (BELOW): Lowercase (pos) Myanmar Quick Meaning -->
+        ${quickMy.shortMy ? `<p class="classic-top-my">(${escapeHtml(quickMy.posShort)}) ${escapeHtml(quickMy.shortMy)}</p>` : ''}
 
         <!-- Clean Compact UK / USA Pronunciation Pills -->
         <div class="classic-voice-row">
@@ -2267,6 +2668,15 @@
         });
       });
     }
+
+    // Wire Bilingual Sense example speaker buttons
+    els.wordDetailView.querySelectorAll('[data-sense-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const si = Number(btn.dataset.senseSpeak);
+        const sObj = Array.isArray(quickMy.senses) ? quickMy.senses[si] : null;
+        if (sObj && sObj.example) speakBritish(sObj.example, null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    });
 
     // Wire Word Functions example speakers
     els.wordDetailView.querySelectorAll('[data-wf-speak]').forEach((btn) => {
