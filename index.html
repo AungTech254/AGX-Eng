@@ -79,12 +79,15 @@
         </div>
       </div>
 
-      <!-- iPhone Safari Install Hint Banner (shown only on iPhone/iPad when not yet added to Home Screen) -->
+      <!-- iPhone Safari Install Banner (shown only on iPhone/iPad when not yet installed) -->
       <div id="iosInstallBanner" class="ios-install-banner hidden">
         <div class="ios-banner-text">
-          <strong>Install on iPhone:</strong> Tap <b>Share (⬆)</b> &rarr; <b>Add to Home Screen</b>
+          <strong>🍎 iPhone တွင် App အဖြစ် Install လုပ်ရန်</strong>
         </div>
-        <button type="button" id="closeIosBannerBtn" class="ios-banner-close" aria-label="Dismiss">&times;</button>
+        <div class="ios-banner-actions">
+          <button type="button" id="iosBannerInstallBtn" class="ios-banner-install-btn">Install</button>
+          <button type="button" id="closeIosBannerBtn" class="ios-banner-close" aria-label="Dismiss">&times;</button>
+        </div>
       </div>
 
       <!-- A-Z Quick Filter Bar (hidden cleanly per user preference) -->

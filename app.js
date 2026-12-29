@@ -2017,13 +2017,52 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Show helpful one-tap iPhone "Add to Home Screen" banner on iOS Safari when not yet installed
+    // Show interactive Install button & banner on iPhone/iPad (iOS Safari) when not yet installed
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
     const iosBanner = $('iosInstallBanner');
     const closeIosBtn = $('closeIosBannerBtn');
-    if (isIOS && !isStandalone && iosBanner && !sessionStorage.getItem('agx_ios_banner_closed')) {
-      iosBanner.classList.remove('hidden');
+    const iosBannerInstallBtn = $('iosBannerInstallBtn');
+
+    const openIosInstallModal = () => {
+      openToolModal(
+        '🍎 Install on iPhone / iPad',
+        'iPhone မျက်နှာပြင်ပေါ် App Icon ထည့်သွင်းနည်း (၂ နည်း)',
+        `
+          <div class="tool-result-box my-box" style="margin-top:0;">
+            <strong style="font-size:15px;color:var(--accent);">နည်းလမ်း (၁) — တစ်ချက်တည်း Direct Install (အလွယ်ဆုံး)</strong>
+            <p style="margin:6px 0 10px;font-size:13.5px;line-height:1.7;">
+              အောက်ကခလုတ်ကိုနှိပ်ပြီး <strong>Allow</strong> → <strong>Close</strong> နှိပ်ပါ။<br/>
+              ပြီးလျှင် iPhone <strong>Settings</strong> ဖွင့် → အပေါ်ဆုံးမှ <strong>Profile Downloaded</strong> → <strong>Install</strong> နှိပ်လိုက်ရင် AGX Logo နဲ့ App Icon တန်းပေါ်လာပါမယ်။
+            </p>
+            <a href="./ios/AGX-Dictionary-iPhone.mobileconfig" class="primary-btn" style="width:100%;text-decoration:none;">⬇ Install App on iPhone (Direct Profile)</a>
+          </div>
+
+          <div class="tool-result-box" style="margin-top:12px;">
+            <strong style="font-size:14.5px;color:var(--text-primary);">နည်းလမ်း (၂) — Safari မှ Add to Home Screen</strong>
+            <ol style="margin:8px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.75;">
+              <li>Safari အောက်ခြေ <strong>aungtech254.github.io</strong> ဘားဘေးမှ <strong>⋯</strong> သို့မဟုတ် <strong>Share (⬆)</strong> ခလုတ်ကို နှိပ်ပါ။</li>
+              <li><strong>Share (⬆)</strong> ထဲမှ အောက်ဆွဲကြည့်ပြီး <strong>Add to Home Screen</strong> ကို ရွေးပါ။</li>
+              <li>ညာဘက်အပေါ်မှ <strong>Add</strong> ကို နှိပ်လိုက်လျှင် App Icon ထည့်သွင်းပြီးပါပြီ။</li>
+            </ol>
+            <button type="button" id="copyIosSafariLinkBtn" class="secondary-btn" style="width:100%;">📋 Copy Link for Safari (aungtech254.github.io/AGX-Eng/)</button>
+          </div>
+        `
+      );
+      const cpBtn = $('copyIosSafariLinkBtn');
+      if (cpBtn) {
+        cpBtn.addEventListener('click', () => copyToClipboard('https://aungtech254.github.io/AGX-Eng/', 'Safari Link ကူးယူပြီးပါပြီ!'));
+      }
+    };
+
+    if (isIOS && !isStandalone) {
+      if (els.installAppBtn) els.installAppBtn.classList.remove('hidden');
+      if (iosBanner && !sessionStorage.getItem('agx_ios_banner_closed')) {
+        iosBanner.classList.remove('hidden');
+      }
+    }
+    if (iosBannerInstallBtn) {
+      iosBannerInstallBtn.addEventListener('click', openIosInstallModal);
     }
     if (closeIosBtn && iosBanner) {
       closeIosBtn.addEventListener('click', () => {
@@ -2047,6 +2086,10 @@
 
     if (els.installAppBtn) {
       els.installAppBtn.addEventListener('click', async () => {
+        if (isIOS && !deferredInstallPrompt) {
+          openIosInstallModal();
+          return;
+        }
         if (!deferredInstallPrompt) return;
         deferredInstallPrompt.prompt();
         await deferredInstallPrompt.userChoice;
