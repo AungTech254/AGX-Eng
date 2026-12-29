@@ -1,7 +1,7 @@
 {
   "name": "AGX English- Myanmar Dictionary",
   "short_name": "AGX Dict",
-  "description": "Offline English-Myanmar Bilingual Dictionary (8,719+ entries) with British (UK) & American (USA) Male/Female voice pronunciation, bookmarks, and customizable settings.",
+  "description": "Offline & Online English-Myanmar Bilingual Dictionary with British (UK) & American (USA) Male/Female voice pronunciation, bookmarks, and customizable settings.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

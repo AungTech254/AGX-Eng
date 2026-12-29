@@ -827,6 +827,11 @@ html, body {
   font-size: 14px;
 }
 
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .search-shortcut {
   font-size: 11px;
   font-family: var(--font-ui);

@@ -52,12 +52,13 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
-              type="text"
+              type="search"
               id="searchInput"
               class="search-input"
-              placeholder="Search word..."
+              placeholder="Search any English or Myanmar word..."
               autocomplete="off"
               spellcheck="false"
+              enterkeyhint="search"
               aria-label="Search dictionary"
             />
             <kbd class="search-shortcut" title="Press / to search">/</kbd>
@@ -292,17 +293,17 @@
               အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British Voice</strong> ဖြင့် အသံထွက် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။
             </p>
             <div class="hero-stats">
-              <div class="stat-pill">
+              <div class="stat-pill hidden" aria-hidden="true">
                 <strong id="statTotalWords">0</strong>
-                <span>Total Entries (စကားလုံး)</span>
+                <span>Total Entries</span>
               </div>
               <div class="stat-pill">
                 <strong id="statSavedWords">0</strong>
                 <span>Saved Words (သိမ်းထား)</span>
               </div>
               <div class="stat-pill">
-                <strong id="statVoiceLabel">en-GB</strong>
-                <span>British Voice (အသံထွက်)</span>
+                <strong id="statVoiceLabel">UK / USA HD</strong>
+                <span>Voice (အသံထွက်)</span>
               </div>
             </div>
           </div>
@@ -530,8 +531,7 @@
             <span class="my-tag">အဘိဓာန်အကြောင်း</span>
           </h3>
           <p class="about-text">
-            <strong>AGX English- Myanmar Dictionary</strong> &mdash; Built from your attached Longman Dictionary PDF
-            (<em>Longman Dictionary of Language Teaching &amp; Applied Linguistics</em>, 4th Edition, <span id="aboutCount">3,719</span> offline entries) with comprehensive Myanmar Unicode explanations, British English (<code>en-GB</code>) pronunciation, bookmarks, and customizable reading settings.
+            <strong>AGX English- Myanmar Dictionary</strong> &mdash; Comprehensive English-Myanmar bilingual dictionary (<span id="aboutCount" class="hidden"></span>offline &amp; online search) with Myanmar Unicode explanations, British (<code>en-GB</code>) &amp; American (<code>en-US</code>) pronunciation, bookmarks, and customizable reading settings.
           </p>
         </section>
       </div>

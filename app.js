@@ -1749,6 +1749,72 @@
     'zany','zap','zeal','zealot','zealous','zebra','zenith','zephyr','zero','zest','zigzag','zinc','zing','zip','zipper','zodiac','zombie','zone','zoo','zoologist','zoology','zoom','zucchini'
   ];
 
+  const IRREGULAR_LEMMAS = {
+    went: 'go', gone: 'go', going: 'go', goes: 'go',
+    saw: 'see', seen: 'see', did: 'do', done: 'do', does: 'do',
+    had: 'have', has: 'have', having: 'have',
+    was: 'be', were: 'be', been: 'be', being: 'be', am: 'be', is: 'be', are: 'be',
+    said: 'say', made: 'make', making: 'make', took: 'take', taken: 'take', taking: 'take',
+    came: 'come', coming: 'come', gave: 'give', given: 'give', giving: 'give',
+    found: 'find', thought: 'think', told: 'tell', became: 'become', left: 'leave',
+    felt: 'feel', brought: 'bring', began: 'begin', begun: 'begin', kept: 'keep',
+    held: 'hold', wrote: 'write', written: 'write', writing: 'write', stood: 'stand',
+    heard: 'hear', meant: 'mean', met: 'meet', ran: 'run', running: 'run', paid: 'pay',
+    sat: 'sit', spoke: 'speak', spoken: 'speak', led: 'lead', grew: 'grow', grown: 'grow',
+    lost: 'lose', fell: 'fall', fallen: 'fall', sent: 'send', built: 'build',
+    understood: 'understand', drew: 'draw', drawn: 'draw', broke: 'break', broken: 'break',
+    spent: 'spend', rose: 'rise', risen: 'rise', drove: 'drive', driven: 'drive',
+    bought: 'buy', wore: 'wear', worn: 'wear', chose: 'choose', chosen: 'choose',
+    ate: 'eat', eaten: 'eat', drank: 'drink', drunk: 'drink', sang: 'sing', sung: 'sing',
+    swam: 'swim', swum: 'swim', flew: 'fly', flown: 'fly', knew: 'know', known: 'know',
+    taught: 'teach', caught: 'catch', fought: 'fight', slept: 'sleep',
+    children: 'child', men: 'man', women: 'woman', people: 'person',
+    feet: 'foot', teeth: 'tooth', mice: 'mouse', geese: 'goose',
+    better: 'good', best: 'good', worse: 'bad', worst: 'bad',
+    studies: 'study', studied: 'study', studying: 'study',
+    using: 'use', used: 'use', uses: 'use', suggested: 'suggest', suggesting: 'suggest', suggests: 'suggest'
+  };
+
+  function getStemCandidates(word) {
+    const w = (word || '').trim().toLowerCase();
+    if (!w || !/^[a-z]+$/.test(w) || w.length < 3) return [];
+    const out = [];
+    const push = (c) => { if (c && c !== w && c.length >= 2 && !out.includes(c)) out.push(c); };
+    if (IRREGULAR_LEMMAS[w]) push(IRREGULAR_LEMMAS[w]);
+    if (w.endsWith('ies') && w.length > 4) push(w.slice(0, -3) + 'y');
+    if (w.endsWith('ied') && w.length > 4) push(w.slice(0, -3) + 'y');
+    if (w.endsWith('ier') && w.length > 4) push(w.slice(0, -3) + 'y');
+    if (w.endsWith('iest') && w.length > 5) push(w.slice(0, -4) + 'y');
+    if (w.endsWith('ves') && w.length > 4) { push(w.slice(0, -3) + 'f'); push(w.slice(0, -3) + 'fe'); }
+    if (w.endsWith('es') && w.length > 3) { push(w.slice(0, -2)); push(w.slice(0, -1)); }
+    if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) push(w.slice(0, -1));
+    if (w.endsWith('ing') && w.length > 5) {
+      const base = w.slice(0, -3);
+      push(base);
+      push(base + 'e');
+      if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) push(base.slice(0, -1));
+    }
+    if (w.endsWith('ed') && w.length > 4) {
+      const base = w.slice(0, -2);
+      push(base);
+      push(base + 'e');
+      if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) push(base.slice(0, -1));
+    }
+    if (w.endsWith('er') && w.length > 4) {
+      const base = w.slice(0, -2);
+      push(base);
+      push(base + 'e');
+      if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) push(base.slice(0, -1));
+    }
+    if (w.endsWith('est') && w.length > 5) {
+      const base = w.slice(0, -3);
+      push(base);
+      push(base + 'e');
+      if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) push(base.slice(0, -1));
+    }
+    return out;
+  }
+
   function getFilteredEntries(query, letter) {
     const q = (query || '').trim().toLowerCase();
     if (!q) {
@@ -1763,10 +1829,21 @@
     const containsDef = [];
     const seenWords = new Set();
 
+    // Check stem/base forms first so typing "suggested", "running", "studied", "children" immediately matches!
+    const stems = getStemCandidates(q);
+    stems.forEach((st) => {
+      const hit = DICT_MAP.get(st);
+      if (hit && !seenWords.has(hit.lower)) {
+        exact.push(hit);
+        seenWords.add(hit.lower);
+      }
+    });
+
     for (let i = 0; i < DICT.length; i++) {
       const e = DICT[i];
+      if (seenWords.has(e.lower)) continue;
       if (e.lower === q) {
-        exact.push(e);
+        exact.unshift(e);
         seenWords.add(e.lower);
       } else if (e.lower.startsWith(q)) {
         prefix.push(e);
@@ -1934,9 +2011,29 @@
     `;
 
     try {
+      // Handle Myanmar-to-English search directly! (e.g. typing "ကျောင်းသား" or "ပျော်ရွှင်သော")
+      const isMyanmarInput = /[\u1000-\u109F]/.test(clean);
+      let lookupTarget = clean;
+      let myQueryOriginal = '';
+      if (isMyanmarInput) {
+        myQueryOriginal = clean;
+        const myToEnRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=my&tl=en&dt=t&q=${encodeURIComponent(clean)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (myToEnRes && myToEnRes[0]) {
+          const enTranslated = myToEnRes[0].map((s) => s[0]).join('').trim();
+          if (enTranslated) {
+            const exactEnOffline = DICT_MAP.get(enTranslated.toLowerCase());
+            if (exactEnOffline) {
+              selectEntry(exactEnOffline);
+              return;
+            }
+            lookupTarget = enTranslated;
+          }
+        }
+      }
+
       const [dictRes, myWordRes] = await Promise.allSettled([
-        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(clean)}`).then((r) => (r.ok ? r.json() : null))
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lookupTarget)}`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&dt=bd&q=${encodeURIComponent(lookupTarget)}`).then((r) => (r.ok ? r.json() : null))
       ]);
 
       let pos = '';
@@ -1968,34 +2065,77 @@
         });
       }
 
-      const fullEn = defLines.join('\n') || `General English term: ${clean}`;
-      let myHead = '';
-      if (myWordRes.status === 'fulfilled' && myWordRes.value && myWordRes.value[0]) {
-        myHead = myWordRes.value[0].map((s) => s[0]).join('');
+      // Backup API: Datamuse dictionary definitions if dictionaryapi.dev didn't find the word (e.g. rare/modern/inflected words)
+      if (defLines.length === 0 && /^[a-zA-Z'-]+$/.test(lookupTarget)) {
+        try {
+          const dmRes = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(lookupTarget)}&md=dp&max=1`).then((r) => (r.ok ? r.json() : null));
+          if (Array.isArray(dmRes) && dmRes[0] && Array.isArray(dmRes[0].defs) && dmRes[0].defs.length > 0) {
+            dmRes[0].defs.slice(0, 3).forEach((rawD, idx) => {
+              const parts = rawD.split('\t');
+              const pCode = parts[0] || 'n';
+              const dText = (parts[1] || rawD).trim();
+              if (!pos) pos = pCode;
+              allPos.push(pCode);
+              defLines.push(`${idx + 1} (${pCode}) ${dText}`);
+            });
+          }
+        } catch {}
       }
 
-      let myDef = myHead;
+      let myHead = myQueryOriginal;
+      let extraMyList = [];
+      if (myWordRes.status === 'fulfilled' && myWordRes.value) {
+        if (!myHead && myWordRes.value[0]) {
+          myHead = myWordRes.value[0].map((s) => s[0]).join('').trim();
+        }
+        // Extract rich multi-meaning bilingual dictionary list (dt=bd) from Google Translate!
+        if (Array.isArray(myWordRes.value[1]) && myWordRes.value[1].length > 0) {
+          const firstDictBlock = myWordRes.value[1][0];
+          if (!pos && firstDictBlock[0]) pos = firstDictBlock[0];
+          if (Array.isArray(firstDictBlock[1])) {
+            extraMyList = firstDictBlock[1].slice(0, 6);
+          }
+        }
+      }
+
+      // If still no English definition (e.g. phrase or name), check stemmed offline word OR generate a clear bilingual definition
+      if (defLines.length === 0) {
+        const stemHits = getStemCandidates(lookupTarget).map((st) => DICT_MAP.get(st)).filter(Boolean);
+        if (stemHits.length > 0) {
+          const base = stemHits[0];
+          if (!pos) pos = base.pos;
+          if (!phonetic) phonetic = base.phonetic;
+          defLines.push(`Form of "${base.word}": ${base.definition}`);
+          if (Array.isArray(base.examples)) apiExamples.push(...base.examples.slice(0, 2));
+        } else {
+          defLines.push(myHead ? `English expression "${lookupTarget}" meaning "${myHead}" in Myanmar.` : `English term "${lookupTarget}".`);
+        }
+      }
+
+      const fullEn = defLines.join('\n');
+      let myDef = extraMyList.length > 0 ? extraMyList.join('၊ ') : myHead;
       if (defLines.length > 0) {
         try {
           const trRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(fullEn.slice(0, 1400))}`);
           if (trRes.ok) {
             const trJson = await trRes.json();
             const translatedDef = (trJson[0] || []).map((s) => s[0]).join('');
-            myDef = myHead ? `${myHead}\n${translatedDef}` : translatedDef;
+            if (translatedDef) myDef = myDef ? `${myDef}\n${translatedDef}` : translatedDef;
           }
         } catch {}
       }
 
-      const relatedMatches = getFilteredEntries(clean, 'ALL').slice(0, 6).map((e) => e.word);
+      const relatedMatches = getFilteredEntries(lookupTarget, 'ALL').slice(0, 6).map((e) => e.word);
       const posShortCode = getPosShortCode(pos);
-      const normalizedHead = normalizeMyanmarByPos(myHead, posShortCode, clean);
-      const fallbackMyDesc = normalizedHead || `"${clean}" (${posShortCode}) ၏ အဓိပ္ပာယ်ကို အထက်ပါ English Explanation တွင် ဖတ်ရှုလေ့လာနိုင်ပါသည်။`;
+      const rawShortCombined = extraMyList.length > 0 ? extraMyList.join('၊ ') : myHead;
+      const normalizedHead = normalizeMyanmarByPos(rawShortCombined, posShortCode, lookupTarget);
+      const fallbackMyDesc = normalizedHead || `"${lookupTarget}" (${posShortCode}) ၏ အဓိပ္ပာယ်ကို အထက်ပါ English Explanation တွင် ဖတ်ရှုလေ့လာနိုင်ပါသည်။`;
       const onlineEntry = {
-        id: 'online:' + clean.toLowerCase(),
-        word: clean,
-        lower: clean.toLowerCase(),
+        id: 'online:' + lookupTarget.toLowerCase(),
+        word: lookupTarget,
+        lower: lookupTarget.toLowerCase(),
         homograph: '',
-        pos,
+        pos: posShortCode,
         allPos,
         phonetic,
         related: '',
@@ -2076,8 +2216,9 @@
 
     const sidebarPane = $('sidebarPane');
     const isBlankHome = (state.tab === 'browse' && state.query.trim() === '');
+    const hideWelcomeOnMobile = isBlankHome || (window.innerWidth <= 960 && (state.tab === 'saved' || state.tab === 'history'));
     if (sidebarPane) sidebarPane.classList.toggle('blank-home', isBlankHome);
-    if (els.welcomeView) els.welcomeView.classList.toggle('blank-home', isBlankHome);
+    if (els.welcomeView) els.welcomeView.classList.toggle('blank-home', hideWelcomeOnMobile);
 
     // Keep home screen completely clean/empty until user types a word to search
     if (isBlankHome) {
@@ -2140,28 +2281,32 @@
     const visible = items.slice(0, state.listLimit);
     const frag = document.createDocumentFragment();
 
-    // In browse tab, if user searched an exact English word not already first in results, show top exact-word row
+    // In browse tab, if user searched ANY word or phrase (English or Myanmar!) not already an exact match at index 0,
+    // always show a prominent instant lookup row at the top so ANYTHING typed can be found!
     const trimmedQ = state.query.trim();
     const alreadyHasExact = items.length > 0 && items[0].lower === trimmedQ.toLowerCase();
-    if (state.tab === 'browse' && trimmedQ && !alreadyHasExact && /^[a-zA-Z][a-zA-Z\s'-]{0,38}$/.test(trimmedQ)) {
+    if (state.tab === 'browse' && trimmedQ && !alreadyHasExact) {
+      const isEng = /[a-zA-Z]/.test(trimmedQ);
       const exactRow = document.createElement('div');
       exactRow.className = 'word-list-item' + (state.selectedId === ('online:' + trimmedQ.toLowerCase()) ? ' selected' : '');
       exactRow.innerHTML = `
         <div class="wli-content">
           <div class="wli-top">
             <span class="wli-word">${escapeHtml(trimmedQ)}</span>
-            <span class="wli-pos">Exact Word</span>
+            <span class="wli-pos">Lookup</span>
           </div>
-          <div class="wli-my">"${escapeHtml(trimmedQ)}" စကားလုံးတစ်လုံးတည်း ရှာရန်နှင့် British အသံထွက် နားထောင်ရန် နှိပ်ပါ</div>
+          <div class="wli-my">"${escapeHtml(trimmedQ)}" ၏ အင်္ဂလိပ် + မြန်မာ အဓိပ္ပာယ် ချက်ချင်းရှာရန် နှိပ်ပါ</div>
         </div>
-        <div class="wli-actions">
-          <button type="button" class="wli-icon-btn wli-speak" title="Pronounce ${escapeHtml(trimmedQ)} (British UK)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            </svg>
-          </button>
-        </div>
+        ${isEng ? `
+          <div class="wli-actions">
+            <button type="button" class="wli-icon-btn wli-speak" title="Pronounce ${escapeHtml(trimmedQ)}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          </div>
+        ` : ''}
       `;
       exactRow.addEventListener('click', (ev) => {
         if (ev.target.closest('.wli-speak')) {
@@ -3317,13 +3462,13 @@
         <div class="about-logo-center">
           <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" />
           <h3 style="margin:4px 0 0;">AGX English- Myanmar Dictionary</h3>
-          <span class="pos-pill">Version 1.3.0 &middot; iPhone &amp; Android</span>
+          <span class="pos-pill">Version 2.0.2 &middot; iPhone &amp; Android</span>
         </div>
         <div class="tool-result-box my-box">
-          <p style="margin:0 0 8px;"><strong>AGX English- Myanmar Dictionary</strong> သည် အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British English (en-GB)</strong> အသံထွက်ဖြင့် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။</p>
-          <p style="margin:0;">&bull; Offline Entries: <strong>${DICT.length.toLocaleString()}</strong> terms (Longman Dictionary PDF)<br/>
+          <p style="margin:0 0 8px;"><strong>AGX English- Myanmar Dictionary</strong> သည် အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British (UK) &amp; American (USA)</strong> အသံထွက်ဖြင့် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။</p>
+          <p style="margin:0;">&bull; Dictionary Mode: <strong>Offline &amp; Online Universal Search</strong><br/>
           &bull; Saved Favorites: <strong>${state.saved.length}</strong> word(s)<br/>
-          &bull; Voice Engine: British English (<code>en-GB / Locale.UK</code>)</p>
+          &bull; Voice Engine: British (UK) &amp; American (USA) HD Voices</p>
         </div>
       `
     );
@@ -3370,7 +3515,7 @@
       `
         <details class="faq-item" open>
           <summary>၁။ အင်တာနက်မရှိဘဲ Offline သုံးလို့ရပါသလား?</summary>
-          <p>ရပါသည်။ Longman PDF ထဲမှ စကားလုံးပေါင်း <strong>${DICT.length.toLocaleString()}</strong> လုံး၏ အင်္ဂလိပ် + မြန်မာ ရှင်းလင်းချက်အားလုံးနှင့် British အသံထွက်တို့ကို အင်တာနက်မလိုဘဲ Offline အပြည့်အစုံ အသုံးပြုနိုင်ပါသည်။</p>
+          <p>ရပါသည်။ အင်္ဂလိပ်-မြန်မာ အဘိဓာန်စကားလုံးများစွာ၏ အင်္ဂလိပ် + မြန်မာ ရှင်းလင်းချက်နှင့် British/American အသံထွက်တို့ကို အင်တာနက်မလိုဘဲ Offline အပြည့်အစုံ အသုံးပြုနိုင်ပြီး အင်တာနက်ချိတ်ဆက်ထားပါက မည်သည့်စကားလုံးနှင့် ဝါကျကိုမဆို ရှာဖွေနိုင်ပါသည်။</p>
         </details>
         <details class="faq-item">
           <summary>၂။ စကားလုံးတစ်လုံးတည်း British အသံထွက် ဘယ်လိုနားထောင်မလဲ?</summary>
@@ -3497,10 +3642,18 @@
         updateDropdownHighlight(items);
       } else if (e.key === 'Enter') {
         e.preventDefault();
+        els.searchDropdown.classList.add('hidden');
+        const q = els.searchInput.value.trim();
+        if (!q) return;
         if (state.dropdownIndex >= 0 && items[state.dropdownIndex]) {
           items[state.dropdownIndex].click();
-        } else if (items.length > 0) {
-          items[0].click();
+          return;
+        }
+        const exactOffline = DICT_MAP.get(q.toLowerCase());
+        if (exactOffline) {
+          selectEntry(exactOffline);
+        } else {
+          lookupWordOnline(q);
         }
       } else if (e.key === 'Escape') {
         els.searchDropdown.classList.add('hidden');

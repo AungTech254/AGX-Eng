@@ -18,7 +18,7 @@
       background: #f3f7fc;
       color: #0f172a;
       line-height: 1.65;
-      padding: 20px 16px 40px;
+      padding: 18px 14px 40px;
     }
     .card {
       max-width: 520px;
@@ -32,19 +32,21 @@
     .hero {
       background: linear-gradient(135deg, #1e88e5, #1565c0);
       color: #ffffff;
-      padding: 28px 22px 24px;
+      padding: 26px 20px 22px;
       text-align: center;
     }
-    .logo {
-      width: 82px;
-      height: 82px;
-      border-radius: 20px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-      margin-bottom: 12px;
+    .badge-ios {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
     h1 { margin: 0 0 6px; font-size: 21px; font-weight: 800; }
-    .sub { margin: 0; font-size: 13.5px; opacity: 0.92; }
-    .body { padding: 22px; }
+    .sub { margin: 0; font-size: 13.5px; opacity: 0.94; }
+    .body { padding: 20px; }
     .cta {
       display: block;
       width: 100%;
@@ -53,30 +55,63 @@
       background: #1e88e5;
       color: #ffffff;
       font-weight: 700;
-      font-size: 16px;
-      padding: 14px 18px;
+      font-size: 15.5px;
+      padding: 14px 16px;
       border-radius: 14px;
-      box-shadow: 0 6px 16px rgba(30, 136, 229, 0.28);
-      margin-bottom: 18px;
+      box-shadow: 0 6px 16px rgba(30, 136, 229, 0.25);
+      margin-bottom: 10px;
+      border: none;
+      cursor: pointer;
     }
-    .cta:active { transform: scale(0.99); }
+    .cta-profile {
+      background: #0f172a;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .btn-sub {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .link-box {
+      background: #eff6ff;
+      border: 1px dashed #93c5fd;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      word-break: break-all;
+      color: #1d4ed8;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-align: center;
+    }
     .steps {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
     }
     .steps h2 { margin: 0 0 10px; font-size: 15px; color: #1565c0; }
-    ol { margin: 0; padding-left: 20px; font-size: 14px; }
-    li { margin-bottom: 10px; }
+    ol { margin: 0; padding-left: 20px; font-size: 13.8px; }
+    li { margin-bottom: 8px; }
     li:last-child { margin-bottom: 0; }
-    .badge {
+    .pill {
       display: inline-block;
       background: #e8f2fd;
       color: #1565c0;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 6px;
       font-size: 12.5px;
     }
@@ -86,44 +121,96 @@
       background: #fefce8;
       border: 1px solid #fde68a;
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 11px 13px;
     }
-    .footer-links {
-      margin-top: 16px;
-      text-align: center;
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 99px;
       font-size: 13px;
+      font-weight: 600;
+      display: none;
     }
-    .footer-links a { color: #1e88e5; font-weight: 600; text-decoration: none; }
   </style>
 </head>
 <body>
   <main class="card">
     <header class="hero">
-      <img src="../icons/apple-touch-icon-180.png" alt="AGX Dictionary" class="logo" />
+      <div class="badge-ios">🍎 iPhone &amp; iPad (iOS)</div>
       <h1>AGX English-Myanmar Dictionary</h1>
-      <p class="sub">iPhone &amp; iPad (iOS) App Setup &middot; 8,719+ Offline Words</p>
+      <p class="sub">Offline &amp; Online Dictionary &middot; UK &amp; USA Voices</p>
     </header>
     <section class="body">
+      <div class="link-box" id="appUrlText">https://aungtech254.github.io/AGX-Eng/</div>
+
       <a class="cta" href="https://aungtech254.github.io/AGX-Eng/">Open AGX Dictionary in Safari &rarr;</a>
+      <a class="cta cta-profile" href="./AGX-Dictionary-iPhone.mobileconfig">⬇ 1-Tap iPhone Install Profile (.mobileconfig)</a>
+
+      <div class="btn-row">
+        <button type="button" class="btn-sub" id="copyBtn">📋 Copy iPhone Link</button>
+        <button type="button" class="btn-sub" id="shareBtn">📤 Share to iPhone</button>
+      </div>
 
       <div class="steps">
-        <h2>iPhone / iPad တွင် App အဖြစ် ထည့်သွင်းနည်း</h2>
+        <h2>နည်းလမ်း (၁) — Safari မှ Add to Home Screen (အလွယ်ဆုံး)</h2>
         <ol>
-          <li>အပေါ်က <strong>Open AGX Dictionary in Safari</strong> ခလုတ်ကို <strong>Safari</strong> Browser ဖြင့် ဖွင့်ပါ။</li>
-          <li>Safari အောက်ခြေရှိ <span class="badge">Share (⬆)</span> ခလုတ်ကို နှိပ်ပါ။</li>
-          <li>အောက်သို့ ဆွဲကြည့်ပြီး <span class="badge">Add to Home Screen</span> ကို ရွေးပါ။</li>
-          <li>ညာဘက်အပေါ်ထောင့်မှ <span class="badge">Add</span> ကို နှိပ်လိုက်လျှင် iPhone မျက်နှာပြင်ပေါ်တွင် AGX Dictionary App Icon ပေါ်လာပြီး အင်တာနက်မရှိဘဲ (Offline) အသုံးပြုနိုင်ပါပြီ။</li>
+          <li>အပေါ်က Link ကို iPhone ၏ <strong>Safari</strong> Browser ဖြင့် ဖွင့်ပါ။</li>
+          <li>Safari အောက်ခြေအလယ်ရှိ <span class="pill">Share (⬆)</span> ခလုတ်ကို နှိပ်ပါ။</li>
+          <li>အောက်ဆွဲကြည့်ပြီး <span class="pill">Add to Home Screen</span> ကို ရွေးပါ။</li>
+          <li>ညာဘက်အပေါ်ထောင့်မှ <span class="pill">Add</span> ကို နှိပ်လိုက်လျှင် iPhone မျက်နှာပြင်ပေါ်တွင် AGX Dict App Icon ပေါ်လာပြီး Offline သုံးနိုင်ပါပြီ။</li>
+        </ol>
+      </div>
+
+      <div class="steps">
+        <h2>နည်းလမ်း (၂) — iPhone Profile (.mobileconfig) ဖြင့် Install လုပ်နည်း</h2>
+        <ol>
+          <li><strong>1-Tap iPhone Install Profile</strong> ခလုတ်ကို Safari တွင် နှိပ်ပြီး <span class="pill">Allow</span> နှိပ်ပါ။</li>
+          <li>iPhone <strong>Settings &rarr; Profile Downloaded &rarr; Install</strong> ကို နှိပ်ပါ။</li>
+          <li>Home Screen ပေါ်တွင် <strong>AGX Dict</strong> App Icon အလိုအလျောက် ပေါ်လာပါမည်။</li>
         </ol>
       </div>
 
       <div class="note">
-        <strong>Tip (အသံထွက်အတွက်):</strong> iPhone တွင် British (UK) နှင့် American (USA) ကျား/မ အသံများ ရှင်းလင်းစွာ နားထောင်ရန် Side Silent Switch ကို ပိတ်ထားပြီး <em>Settings &rarr; Accessibility &rarr; Spoken Content &rarr; Voices &rarr; English</em> တွင် Enhanced Voices များကို ရွေးထားနိုင်ပါသည်။
-      </div>
-
-      <div class="footer-links">
-        Direct App Link: <a href="https://aungtech254.github.io/AGX-Eng/">aungtech254.github.io/AGX-Eng/</a>
+        <strong>Tip (အသံထွက်အတွက်):</strong> iPhone တွင် British (UK) နှင့် American (USA) ကျား/မ အသံများ ရှင်းလင်းစွာ နားထောင်ရန် Side Silent Switch ကို ပိတ်ထားပါ။
       </div>
     </section>
   </main>
+
+  <div class="toast" id="toast">Link copied!</div>
+  <script>
+    const APP_URL = 'https://aungtech254.github.io/AGX-Eng/';
+    const SHARE_TEXT = 'AGX English-Myanmar Dictionary (iPhone / iPad):\n' + APP_URL + '\n\nSafari ဖြင့်ဖွင့်ပြီး Share (⬆) → Add to Home Screen နှိပ်၍ App အဖြစ် သုံးနိုင်ပါသည်။';
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(APP_URL).then(() => showToast('iPhone Link ကူးယူပြီးပါပြီ!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = APP_URL;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('iPhone Link ကူးယူပြီးပါပြီ!');
+      }
+    });
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      if (navigator.share) {
+        navigator.share({ title: 'AGX English-Myanmar Dictionary (iOS)', text: SHARE_TEXT, url: APP_URL }).catch(() => {});
+      } else {
+        document.getElementById('copyBtn').click();
+      }
+    });
+  </script>
 </body>
 </html>
