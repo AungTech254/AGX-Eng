@@ -1768,9 +1768,22 @@ html, body {
   gap: 14px;
 }
 
+.classic-pos-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.classic-pos-tag {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  color: var(--accent);
+  margin-right: 4px;
+}
+
 .classic-top-my {
   font-family: var(--font-myanmar), var(--font-ui);
-  font-size: calc(17px * var(--reading-scale));
+  font-size: calc(16.5px * var(--reading-scale));
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.65;
