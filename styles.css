@@ -1928,6 +1928,38 @@ html, body {
   color: var(--text-secondary);
 }
 
+.sense1-deep-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-myanmar-card);
+  border: 1px solid var(--border-myanmar-card);
+}
+
+.sense1-deep-title {
+  font-family: var(--font-myanmar), var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+  letter-spacing: 0.01em;
+}
+
+.sense1-deep-text {
+  margin: 0;
+  font-family: var(--font-myanmar), var(--font-ui);
+  font-size: calc(14.2px * var(--reading-scale));
+  line-height: 1.92;
+  color: var(--text-primary);
+}
+
+.wli-my mark {
+  background: var(--gold-soft);
+  color: var(--text-primary);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
 .classic-sense-ex-box {
   margin-top: 8px;
   padding: 9px 11px;

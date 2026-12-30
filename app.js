@@ -1371,6 +1371,143 @@
     ]
   };
 
+  // =========================================================================
+  // Myanmar Unicode Normalization & Reverse-Search Tokenization
+  // =========================================================================
+  function normalizeMyanmarText(str) {
+    if (!str) return '';
+    let s = String(str);
+    try { s = s.normalize('NFC'); } catch {}
+    return s
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      // Canonicalize common Myanmar keyboard ordering differences (dot-below, asat, medials, u-vowels)
+      .replace(/\u1037\u103A/g, '\u103A\u1037')
+      .replace(/\u103E\u103B/g, '\u103B\u103E')
+      .replace(/\u103E\u103C/g, '\u103C\u103E')
+      .replace(/\u103E\u103D/g, '\u103D\u103E')
+      .replace(/\u102F\u1036/g, '\u1036\u102F')
+      .replace(/\u103E\u102F/g, '\u102F\u103E')
+      .replace(/\u103E\u1030/g, '\u1030\u103E')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function stripMyanmarPosSuffix(tok) {
+    return tok.replace(/(ပါသည်|ဖြစ်သည်|သည်|သော|စွာ|ခြင်း|မှု)$/, '').trim();
+  }
+
+  function extractMyanmarTokens(text) {
+    const norm = normalizeMyanmarText(text);
+    if (!norm) return [];
+    const rawParts = norm.split(/[၊။,\/·\-\(\)\[\]\|;\n\r\t\s]+/).filter(Boolean);
+    const out = new Set();
+    rawParts.forEach((p) => {
+      if (!/[\u1000-\u109F]/.test(p)) return;
+      out.add(p);
+      const stem = stripMyanmarPosSuffix(p);
+      if (stem.length >= 2) out.add(stem);
+      // Handle slash-shortened gender pairs like "ကျောင်းသား/သူ" -> also index "ကျောင်းသား", "ကျောင်းသူ"
+    });
+    // Expand "Xသား/သူ" -> "Xသူ"
+    const slashGender = norm.match(/([\u1000-\u109F]+)သား\/သူ/g);
+    if (slashGender) {
+      slashGender.forEach((m) => {
+        const base = m.replace(/သား\/သူ$/, '');
+        out.add(base + 'သား');
+        out.add(base + 'သူ');
+      });
+    }
+    return Array.from(out);
+  }
+
+  // Build Rich 6-Sentence Detailed Explanation for Definition #1 (Natural Burmese + Helpful English Context)
+  function buildRichSense1Explanation(entry, quickMy, sense1) {
+    const w = (entry.word || '').trim();
+    const primaryPos = (Array.isArray(quickMy.posLines) && quickMy.posLines[0] ? quickMy.posLines[0].pos : getPosShortCode(entry.pos, w)) || 'n';
+    const shortMy = (quickMy.shortMy || '').trim();
+    const enDef = (sense1 && sense1.en ? sense1.en : (entry.definition || '')).replace(/^\([^)]+\)\s*/, '').trim();
+    const myDef = (sense1 && sense1.my ? sense1.my : (quickMy.expandedMy || '')).trim();
+    const colStr = (sense1 && sense1.phrases) || entry.collocations || '';
+    const ipaStr = quickMy.ipa || entry.phonetic || '';
+
+    const posNames = {
+      n: 'နာမ် (Noun)',
+      'n[pl]': 'အများကိန်းနာမ် (Plural Noun)',
+      v: 'ကြိယာ (Verb)',
+      'v/ing': 'ကြိယာနာမ်/ဆက်လာပုံစံ (Verb -ing / Gerund)',
+      adj: 'နာမဝိသေသန (Adjective)',
+      adv: 'ကြိယာဝိသေသန (Adverb)',
+      prep: 'ဝိဘတ် (Preposition)',
+      conj: 'သမ္ဗန္ဓ (Conjunction)',
+      pron: 'နာမ်စား (Pronoun)',
+      interj: 'အာမေဍိတ် (Interjection)'
+    };
+    const posLabel = posNames[primaryPos] || 'စကားလုံး';
+
+    // Sentence 1: Core meaning & POS role
+    const s1 = shortMy
+      ? `"${w}" သည် အင်္ဂလိပ်သဒ္ဒါတွင် ${posLabel} အဖြစ် အဓိကအသုံးပြုပြီး မြန်မာလို "${shortMy}" ဟူ၍ အဓိပ္ပာယ်ရပါသည်။`
+      : `"${w}" သည် အင်္ဂလိပ်ဘာသာစကားတွင် ${posLabel} အဖြစ် အသုံးပြုသော အရေးပါသည့် ဝေါဟာရတစ်လုံးဖြစ်ပါသည်။`;
+
+    // Sentence 2: Deep nuance & exact scope
+    const cleanMyCore = myDef && myDef !== shortMy
+      ? myDef.replace(/[။.]+$/, '') + '။'
+      : (enDef
+        ? `အင်္ဂလိပ်အနက်အရ "${enDef.replace(/\.$/, '')}" ဟု အဓိပ္ပာယ်ဖွင့်ဆိုထားပြီး သက်ဆိုင်ရာအခြေအနေကို တိကျစွာ ဖော်ပြပေးပါသည်။`
+        : `ဤစကားလုံးသည် နေ့စဉ်နှင့် ပညာရေးဆိုင်ရာ အကြောင်းအရာများတွင် သီးခြားအနက်အဓိပ္ပာယ်ကို ရှင်းလင်းစွာ ဖော်ဆောင်ပေးပါသည်။`);
+    const s2 = `အနက်အဓိပ္ပာယ် အသေးစိတ်အနေဖြင့် ${cleanMyCore}`;
+
+    // Sentence 3: Real-life grammatical usage & sentence position (tailored by POS!)
+    let s3 = '';
+    if (primaryPos === 'v') {
+      s3 = `လက်တွေ့ဝါကျတည်ဆောက်ရာတွင် ကတ္တား (Subject) နောက်၌ တိုက်ရိုက်လိုက်၍ ကာလ (Present, Past, Future) နှင့် Modal Verb (can, should, will) တို့နှင့် တွဲဖက်အသုံးပြုနိုင်ပါသည်။`;
+    } else if (primaryPos === 'adj') {
+      s3 = `လက်တွေ့ဝါကျများတွင် နာမ် (Noun) ၏ ရှေ့၌ထား၍ အထူးပြုနိုင်သလို be, seem, look, become စသည့် Linking Verb များနောက်တွင်လည်း ကတ္တား၏ အရည်အသွေးကို ဖော်ပြရန် သုံးနိုင်ပါသည်။`;
+    } else if (primaryPos === 'adv') {
+      s3 = `လက်တွေ့ဝါကျများတွင် ကြိယာ (Verb) ၏ ပြုမူပုံ၊ အချိန် သို့မဟုတ် အတိုင်းအတာကို အထူးပြုရန် ကြိယာနောက်၌သော်လည်းကောင်း၊ နာမဝိသေသနရှေ့၌သော်လည်းကောင်း ထည့်သွင်းအသုံးပြုပါသည်။`;
+    } else if (primaryPos === 'prep') {
+      s3 = `လက်တွေ့ဝါကျများတွင် နာမ် (Noun) သို့မဟုတ် နာမ်စား (Pronoun) ၏ ရှေ့၌ထား၍ နေရာ၊ အချိန်၊ ဦးတည်ရာနှင့် ဆက်နွှယ်မှုကို ချိတ်ဆက်ဖော်ပြပေးပါသည်။`;
+    } else if (primaryPos === 'v/ing') {
+      s3 = `လက်တွေ့ဝါကျများတွင် ဝါကျ၏ ကတ္တား/ကံပုဒ် (Gerund) အဖြစ်သော်လည်းကောင်း၊ ဖြစ်ပွားနေဆဲလုပ်ဆောင်ချက် (Continuous Tense) အဖြစ်သော်လည်းကောင်း ချောမွေ့စွာ အသုံးပြုနိုင်ပါသည်။`;
+    } else {
+      s3 = `လက်တွေ့ဝါကျတည်ဆောက်ရာတွင် ဝါကျ၏ ကတ္တား (Subject)၊ ကံပုဒ် (Object) သို့မဟုတ် ဝိဘတ်နောက်လိုက်နေရာများတွင် a/an/the စသည့် Article များနှင့် တွဲဖက်အသုံးပြုနိုင်ပါသည်။`;
+    }
+
+    // Sentence 4: Collocations / multi-POS / real usage context
+    const hasMultiPos = Array.isArray(quickMy.posLines) && quickMy.posLines.length > 1;
+    let s4 = '';
+    if (colStr) {
+      s4 = `နေ့စဉ်စကားပြောနှင့် စာအရေးအသားများတွင် "${colStr}" ကဲ့သို့သော တွဲဖက်စကားစု (Collocations) များဖြင့် တွဲသုံးပါက ပိုမိုသဘာဝကျပြီး ပြေပြစ်စေပါသည်။`;
+    } else if (hasMultiPos) {
+      const posListText = quickMy.posLines.map((pl) => `(${pl.pos})`).join(' နှင့် ');
+      s4 = `ထူးခြားချက်အနေဖြင့် "${w}" ကို ဝါကျအခြေအနေအလိုက် ${posListText} အဖြစ် ဝါစင်္ဂအမျိုးမျိုး ပြောင်းလဲအသုံးပြုနိုင်သဖြင့် ဝါကျအဓိပ္ပာယ်ကို ဂရုပြုဖတ်ရှုသင့်ပါသည်။`;
+    } else {
+      s4 = `စကားပြောနှင့် စာရေးရာတွင် ဝါကျတစ်ကြောင်းလုံး၏ အကြောင်းအရာ (Context) နှင့် ကိုက်ညီသော စကားလုံးများနှင့် တွဲဖက်သုံးစွဲခြင်းဖြင့် အဓိပ္ပာယ် ပိုမိုထင်ရှားစေပါသည်။`;
+    }
+
+    // Sentence 5: Pronunciation & register note
+    const s5 = ipaStr
+      ? `အသံထွက်အနေဖြင့် ${ipaStr} ဟု အသံထွက်ရပြီး အပေါ်ရှိ British (UK) နှင့် American (USA) ခလုတ်များကို နှိပ်၍ ရှင်းလင်းမှန်ကန်သော အသံထွက်ကို နားထောင်လေ့ကျင့်နိုင်ပါသည်။`
+      : `နေ့စဉ်စကားပြော၊ စာဖတ်ခြင်းနှင့် ပညာရေး/လုပ်ငန်းခွင်သုံး စာအရေးအသားများတွင် ယုံကြည်စိတ်ချစွာ အသုံးပြုနိုင်ပြီး အပေါ်ရှိ UK နှင့် USA အသံခလုတ်များဖြင့် အသံထွက်မှန်အောင် နားထောင်လေ့ကျင့်နိုင်ပါသည်။`;
+
+    // Sentence 6: Practical learner tip / common mistake to avoid
+    let s6 = '';
+    if (primaryPos === 'v') {
+      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ကတ္တားဧကဝုစ် (he/she/it) နှင့်တွဲသုံးချိန် ကြိယာနောက်ဆက် (-s/-es) နှင့် အတိတ်ကာလပုံစံကို ဂရုစိုက်ကာ အောက်ပါဥပမာဝါကျများကို အသံထွက်ဖတ်လေ့ကျင့်ရန် ဖြစ်ပါသည်။`;
+    } else if (primaryPos === 'adj') {
+      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ နာမဝိသေသန (Adjective) ကို နာမ်နှင့်တွဲသုံးရပြီး ကြိယာကို အထူးပြုလိုပါက ကြိယာဝိသေသန (Adverb) ပုံစံသို့ ပြောင်းသုံးရန် သတိပြုလေ့ကျင့်ပါ။`;
+    } else if (primaryPos === 'adv') {
+      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ဝါကျအတွင်း ကြိယာဝိသေသန၏ နေရာမှန်ကန်အောင် ထားရှိပြီး အောက်ပါဥပမာဝါကျများအတိုင်း ကိုယ်ပိုင်ဝါကျအတိုလေးများ ဖွဲ့ရေးလေ့ကျင့်သင့်ပါသည်။`;
+    } else if (primaryPos === 'prep') {
+      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ဝိဘတ်စကားလုံးများသည် အချိန်နှင့် နေရာအလိုက် အသုံးကွဲပြားတတ်သဖြင့် စကားလုံးတစ်လုံးတည်း ကျက်မှတ်ခြင်းထက် ဥပမာစကားစုအလိုက် တွဲမှတ်ထားလျှင် ပိုမိုမှတ်မိလွယ်ပါသည်။`;
+    } else {
+      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ "${w}" ကို ရေတွက်နိုင်/မနိုင် (Countable / Uncountable) နှင့် ဧကဝုစ်/ဗဟုဝုစ် အသုံးမှန်ကန်အောင် အောက်ပါဥပမာဝါကျများကို ဖတ်ရှုပြီး ကိုယ်ပိုင်ဝါကျ ၁–၂ ကြောင်း ဖွဲ့ရေးလေ့ကျင့်သင့်ပါသည်။`;
+    }
+
+    return [s1, s2, s3, s4, s5, s6];
+  }
+
   function getQuickMyanmarInfo(entry) {
     const low = (entry.word || '').trim().toLowerCase();
     const multiPos = MULTI_POS_MAP[low] || (Array.isArray(entry.posLines) && entry.posLines.length > 0 ? entry.posLines : null);
@@ -1383,22 +1520,34 @@
     if (PREPOSITION_QUICK_MAP[low]) {
       const p = PREPOSITION_QUICK_MAP[low];
       const posLines = multiPos || [{ pos: 'prep', my: p.my }];
+      const prepSenses = [
+        {
+          en: p.en,
+          my: `${p.my} — နေရာ၊ အချိန်၊ ဦးတည်ရာ သို့မဟုတ် ဆက်နွှယ်မှုကို ညွှန်ပြသော ဝိဘတ်စကားလုံးဖြစ်သည်။`,
+          example: (Array.isArray(entry.examples) && entry.examples[0]) ? (typeof entry.examples[0] === 'string' ? entry.examples[0] : entry.examples[0].en) : `We use the preposition "${low}" carefully in English sentences.`,
+          exampleMy: (Array.isArray(entry.examples) && entry.examples[0] && typeof entry.examples[0] === 'object') ? (entry.examples[0].my || '') : ''
+        }
+      ];
+      if (Array.isArray(entry.rawSenses) && entry.rawSenses.length > 1) {
+        entry.rawSenses.slice(1, 3).forEach((rs, idx) => {
+          const exItem = Array.isArray(entry.examples) ? entry.examples[idx + 1] : null;
+          prepSenses.push({
+            en: rs.en,
+            my: rs.my,
+            example: exItem ? (typeof exItem === 'string' ? exItem : exItem.en) : '',
+            exampleMy: exItem && typeof exItem === 'object' ? (exItem.my || '') : ''
+          });
+        });
+      }
       return {
         posShort: posLines.map((x) => x.pos).join(', '),
         posLines,
         ipa: p.ipa || entry.phonetic || '',
         shortMy: p.my,
-        senses: [
-          {
-            en: p.en,
-            my: `${p.my} — နေရာ၊ အချိန်၊ ဦးတည်ရာ သို့မဟုတ် ဆက်နွှယ်မှုကို ညွှန်ပြသော ဝိဘတ်စကားလုံးဖြစ်သည်။`,
-            example: (Array.isArray(entry.examples) && entry.examples[0]) ? entry.examples[0] : `We use the preposition "${low}" carefully in English sentences.`,
-            exampleMy: ''
-          }
-        ],
+        senses: prepSenses.slice(0, 3),
         expandedMy: `${p.my} (${entry.myanmar || p.en})`,
         synonyms: Array.isArray(entry.synonyms) ? entry.synonyms : [],
-        sentences: getBasicExamplesForEntry({ ...entry, pos: 'prep' }).slice(0, 5).map((s) => ({ en: s, my: '' }))
+        sentences: getBasicExamplesForEntry({ ...entry, pos: 'prep' }).slice(0, 5).map((s) => (typeof s === 'string' ? { en: s, my: '' } : s))
       };
     }
     const posShort = getPosShortCode(entry.pos, entry.word);
@@ -1419,32 +1568,53 @@
     if (rawShort && fullMy.startsWith(rawShort + '\n')) {
       expandedMy = fullMy.slice(rawShort.length + 1).trim();
     }
-    const baseSentences = getBasicExamplesForEntry(entry).slice(0, 5).map((s) => ({ en: s, my: '' }));
 
-    // Build uniform numbered bilingual senses for EVERY word (all 8,719+ entries!)
-    // so every word displays the exact clean [1] English -> Myanmar -> Blue-Border Example Box style!
-    const rawEn = (entry.definition || '').trim();
-    const rawMyBody = (expandedMy || fullMy || shortMy || '').trim();
-    let enSenses = [];
-    if (rawEn) {
-      const splitEn = rawEn
-        .replace(/([။.])\s+(?=[2-9]\s+[A-Z(])/g, '$1\n')
-        .split(/\n+|\s+(?=[1-9]\s+\()/)
-        .map((s) => s.replace(/^\d+[\.\)]\s*/, '').replace(/^\d+\s+(?=\()/, '').trim())
-        .filter((s) => s.length > 1);
-      enSenses = splitEn.length > 0 ? splitEn.slice(0, 4) : [rawEn];
-    }
-    const myLines = rawMyBody
-      ? rawMyBody
-          .split(/\n+/)
-          .map((s) => s.replace(/^[၀-၉0-9]+[။.\)]\s*/, '').trim())
-          .filter(Boolean)
-      : [];
+    // Preserve bilingual example pairs {en, my} from vocab-3000.js AND strings from vocab-5000.js / dictionary-data.js
+    const rawExArr = Array.isArray(entry.examples) ? entry.examples : [];
+    const bilingualExObjs = rawExArr
+      .map((item) => (typeof item === 'string' ? { en: item, my: '' } : { en: (item && item.en) || '', my: (item && item.my) || '' }))
+      .filter((x) => x.en);
+    const baseSentences = bilingualExObjs.length >= 2
+      ? bilingualExObjs.slice(0, 5)
+      : getBasicExamplesForEntry(entry).slice(0, 5).map((s, idx) => ({
+          en: typeof s === 'string' ? s : s.en,
+          my: (bilingualExObjs[idx] && bilingualExObjs[idx].my) || (typeof s === 'object' ? (s.my || '') : '')
+        }));
 
-    const universalSenses = [];
-    const senseCount = Math.max(enSenses.length, myLines.length > 1 && enSenses.length === 0 ? myLines.length : 0);
-    if (senseCount > 0) {
-      for (let i = 0; i < Math.min(senseCount, 4); i++) {
+    // Build up to 3 clearly numbered bilingual senses (#1, #2, #3)
+    let universalSenses = [];
+    if (Array.isArray(entry.rawSenses) && entry.rawSenses.length > 0) {
+      universalSenses = entry.rawSenses.slice(0, 3).map((rs, i) => {
+        const exObj = baseSentences[i] || (i === 0 ? baseSentences[0] : null);
+        return {
+          en: rs.en || '',
+          my: rs.my || '',
+          example: exObj ? exObj.en : '',
+          exampleMy: exObj ? exObj.my : '',
+          phrases: i === 0 ? (entry.collocations || '') : ''
+        };
+      });
+    } else {
+      const rawEn = (entry.definition || '').trim();
+      const rawMyBody = (expandedMy || fullMy || shortMy || '').trim();
+      let enSenses = [];
+      if (rawEn) {
+        const splitEn = rawEn
+          .replace(/([။.])\s+(?=[2-9]\s+[A-Z(])/g, '$1\n')
+          .split(/\n+|\s+(?=[1-9]\s+\()/)
+          .map((s) => s.replace(/^\d+[\.\)]\s*/, '').replace(/^\d+\s+(?=\()/, '').trim())
+          .filter((s) => s.length > 1);
+        enSenses = splitEn.length > 0 ? splitEn.slice(0, 3) : [rawEn];
+      }
+      const myLines = rawMyBody
+        ? rawMyBody
+            .split(/\n+/)
+            .map((s) => s.replace(/^[၀-၉0-9]+[။.\)]\s*/, '').trim())
+            .filter(Boolean)
+        : [];
+
+      const senseCount = Math.max(enSenses.length, myLines.length > 1 && enSenses.length === 0 ? myLines.length : 0);
+      for (let i = 0; i < Math.min(senseCount, 3); i++) {
         const enText = enSenses[i] || '';
         const myText = myLines[i] || (i === 0 ? rawMyBody : '');
         const exObj = baseSentences[i] || (i === 0 ? baseSentences[0] : null);
@@ -1452,10 +1622,28 @@
           en: enText,
           my: myText,
           example: exObj ? exObj.en : '',
+          exampleMy: exObj ? exObj.my : '',
+          phrases: i === 0 ? (entry.collocations || '') : ''
+        });
+      }
+    }
+
+    // If word has 2 or 3 POS lines in MULTI_POS_MAP and fewer senses than POS lines, expand cleanly up to #3!
+    if (posLines.length > universalSenses.length && universalSenses.length < 3) {
+      for (let pIdx = universalSenses.length; pIdx < Math.min(posLines.length, 3); pIdx++) {
+        const pl = posLines[pIdx];
+        const exObj = baseSentences[pIdx] || null;
+        universalSenses.push({
+          en: `Used as (${pl.pos}) in everyday English sentences to express this meaning.`,
+          my: `(${pl.pos}) အဖြစ် အသုံးပြုပါက "${pl.my}" ဟု အဓိပ္ပာယ်ရပါသည်။`,
+          example: exObj ? exObj.en : '',
           exampleMy: exObj ? exObj.my : ''
         });
       }
     }
+
+    // Cap cleanly at 3 numbered senses (#1, #2, #3)
+    universalSenses = universalSenses.slice(0, 3);
 
     return {
       posShort: posDisplay,
@@ -2152,8 +2340,9 @@
 
   function initDictionaryData() {
     const rawPrimary = Array.isArray(window.AGX_DICTIONARY) ? window.AGX_DICTIONARY : [];
-    const rawExtra = Array.isArray(window.AGX_VOCAB_5000) ? window.AGX_VOCAB_5000 : [];
-    const combined = rawPrimary.concat(rawExtra);
+    const rawExtra5k = Array.isArray(window.AGX_VOCAB_5000) ? window.AGX_VOCAB_5000 : [];
+    const rawExtra3k = Array.isArray(window.AGX_VOCAB_3000) ? window.AGX_VOCAB_3000 : [];
+    const combined = rawPrimary.concat(rawExtra5k, rawExtra3k);
     DICT = [];
     DICT_MAP = new Map();
 
@@ -2165,6 +2354,38 @@
       const examples = Array.isArray(rawEx)
         ? rawEx.filter(Boolean)
         : (typeof rawEx === 'string' && rawEx.trim() ? rawEx.split(';;').map((x) => x.trim()).filter(Boolean) : []);
+
+      // Gather ALL Burmese meanings, definitions, translations, keywords, curated & multi-POS texts for full Reverse Myanmar Search!
+      const cp = CURATED_MYANMAR_PROFILES[lower];
+      const mp = MULTI_POS_MAP[lower];
+      const pp = PREPOSITION_QUICK_MAP[lower];
+      const shortMyParts = [
+        item.ms || item.myShort || '',
+        item.kw || '',
+        cp ? cp.shortMy : '',
+        mp ? mp.map((x) => x.my).join('၊ ') : '',
+        pp ? pp.my : ''
+      ].filter(Boolean);
+      const exMyParts = examples
+        .map((ex) => (ex && typeof ex === 'object' ? (ex.my || '') : ''))
+        .filter(Boolean);
+      const fullMyParts = [
+        ...shortMyParts,
+        item.m || item.myanmar || '',
+        ...exMyParts,
+        cp ? cp.expandedMy : '',
+        cp && Array.isArray(cp.senses) ? cp.senses.map((s) => `${s.my || ''} ${s.exampleMy || ''}`).join(' ') : '',
+        cp && Array.isArray(cp.sentences) ? cp.sentences.map((s) => s.my || '').join(' ') : ''
+      ].filter(Boolean);
+
+      const myShortCombined = shortMyParts.join('၊ ');
+      const myFullCombined = fullMyParts.join(' ');
+      const myShortNorm = normalizeMyanmarText(myShortCombined);
+      const myFullNorm = normalizeMyanmarText(myFullCombined);
+      // Also include first short clause of item.m for Longman entries that have no item.ms
+      const fallbackClause = (!item.ms && item.m) ? String(item.m).split(/\n+/)[0].split(/[။—\-]/)[0] : '';
+      const myExactTokens = extractMyanmarTokens(myShortCombined + ' ' + fallbackClause);
+
       const entry = {
         id: item.id !== undefined ? item.id : index,
         word,
@@ -2177,10 +2398,16 @@
         related: item.r || item.related || '',
         definition: item.d || item.definition || '',
         myanmar: item.m || item.myanmar || '',
+        rawSenses: Array.isArray(item.sn) ? item.sn : null,
+        collocations: item.col || '',
+        keywords: item.kw || '',
         examples,
         seeAlso: Array.isArray(item.s || item.seeAlso) ? (item.s || item.seeAlso) : [],
         page: item.pg || item.page || 0,
-        searchBlob: (word + ' ' + (item.ms || '') + ' ' + (item.r || item.related || '') + ' ' + (item.m || item.myanmar || '')).toLowerCase()
+        myExactTokens,
+        myShortNorm,
+        myFullNorm,
+        searchBlob: (word + ' ' + (item.r || item.related || '') + ' ' + myFullNorm).toLowerCase()
       };
       DICT.push(entry);
       if (!DICT_MAP.has(lower)) DICT_MAP.set(lower, entry);
@@ -2488,10 +2715,69 @@
   }
 
   function getFilteredEntries(query, letter) {
-    const q = (query || '').trim().toLowerCase();
+    const qRaw = (query || '').trim();
+    const q = qRaw.toLowerCase();
     if (!q) {
       if (letter === 'ALL') return DICT;
       return DICT.filter((e) => e.letter === letter);
+    }
+
+    // Full Reverse Search (Myanmar -> English) with Unicode normalization & 5-tier relevance ranking!
+    if (/[\u1000-\u109F]/.test(qRaw)) {
+      const qNorm = normalizeMyanmarText(qRaw);
+      const qStem = stripMyanmarPosSuffix(qNorm);
+      const exactMy = [];
+      const prefixMy = [];
+      const shortContainsMy = [];
+      const fullContainsMy = [];
+      const stemMatchMy = [];
+      const seen = new Set();
+
+      for (let i = 0; i < DICT.length; i++) {
+        const e = DICT[i];
+        if (seen.has(e.lower)) continue;
+        const toks = e.myExactTokens || [];
+        let matchedTier = 0;
+
+        for (let t = 0; t < toks.length; t++) {
+          const tk = toks[t];
+          if (tk === qNorm || (qStem.length >= 2 && tk === qStem)) {
+            matchedTier = 1;
+            break;
+          }
+          if (matchedTier === 0 && tk.startsWith(qNorm)) {
+            matchedTier = 2;
+          }
+        }
+
+        if (matchedTier === 1) {
+          exactMy.push(e);
+          seen.add(e.lower);
+        } else if (matchedTier === 2) {
+          prefixMy.push(e);
+          seen.add(e.lower);
+        } else if (e.myShortNorm && e.myShortNorm.includes(qNorm)) {
+          shortContainsMy.push(e);
+          seen.add(e.lower);
+        } else if (e.myFullNorm && e.myFullNorm.includes(qNorm)) {
+          fullContainsMy.push(e);
+          seen.add(e.lower);
+        } else if (qStem.length >= 2 && e.myShortNorm && e.myShortNorm.includes(qStem)) {
+          stemMatchMy.push(e);
+          seen.add(e.lower);
+        }
+      }
+      // Prioritize shorter, core single-word English headwords inside each tier (e.g. "teacher" above "teacher burnout")
+      const sortCoreFirst = (a, b) => {
+        const aSingle = a.word.includes(' ') ? 1 : 0;
+        const bSingle = b.word.includes(' ') ? 1 : 0;
+        if (aSingle !== bSingle) return aSingle - bSingle;
+        return a.word.length - b.word.length;
+      };
+      exactMy.sort(sortCoreFirst);
+      prefixMy.sort(sortCoreFirst);
+      shortContainsMy.sort(sortCoreFirst);
+      return exactMy.concat(prefixMy, shortContainsMy, fullContainsMy, stemMatchMy);
     }
 
     const exact = [];
@@ -2964,10 +3250,12 @@
     const visible = items.slice(0, state.listLimit);
     const frag = document.createDocumentFragment();
 
-    // In browse tab, if user searched ANY word or phrase (English or Myanmar!) not already an exact match at index 0,
-    // always show a prominent instant lookup row at the top so ANYTHING typed can be found!
+    // In browse tab, if user searched an English word not already an exact match at index 0,
+    // show an instant lookup row at the top; for Myanmar reverse queries that already have strong offline hits
+    // (e.g. "ဆရာ" -> teacher), show the matching English dictionary entries immediately at the very top!
     const trimmedQ = state.query.trim();
-    const alreadyHasExact = items.length > 0 && items[0].lower === trimmedQ.toLowerCase();
+    const isMyQuery = /[\u1000-\u109F]/.test(trimmedQ);
+    const alreadyHasExact = items.length > 0 && (items[0].lower === trimmedQ.toLowerCase() || (isMyQuery && items.length > 0));
     if (state.tab === 'browse' && trimmedQ && !alreadyHasExact) {
       const isEng = /[a-zA-Z]/.test(trimmedQ);
       const exactRow = document.createElement('div');
@@ -3017,10 +3305,10 @@
       row.innerHTML = `
         <div class="wli-content">
           <div class="wli-top">
-            <span class="wli-word">${state.query ? highlightMatch(entry.word, state.query) : escapeHtml(entry.word)}</span>
+            <span class="wli-word">${state.query && !/[\u1000-\u109F]/.test(state.query) ? highlightMatch(entry.word, state.query) : escapeHtml(entry.word)}</span>
             ${entry.homograph ? `<span class="wli-homograph">${escapeHtml(entry.homograph)}</span>` : ''}
           </div>
-          ${myLine ? `<div class="wli-my">${escapeHtml(myLine)}</div>` : ''}
+          ${myLine ? `<div class="wli-my">${state.query && /[\u1000-\u109F]/.test(state.query) ? highlightMatch(myLine, state.query) : escapeHtml(myLine)}</div>` : ''}
         </div>
         <div class="wli-actions">
           <button type="button" class="wli-icon-btn wli-speak" title="Pronounce ${escapeHtml(entry.word)}">
@@ -3325,18 +3613,26 @@
           </button>
         </div>
 
-        <!-- Bilingual Senses (English + Myanmar Explanation + Full English Example Sentence per meaning) -->
+        <!-- Bilingual Senses (Up to #3 Numbered Meanings + Rich 6-Sentence Detailed Explanation in #1!) -->
         ${Array.isArray(quickMy.senses) && quickMy.senses.length > 0 ? `
           <div class="classic-senses-list">
-            ${quickMy.senses.map((s, idx) => `
+            ${quickMy.senses.slice(0, 3).map((s, idx) => {
+              const deepSentences = (idx === 0 && showMy) ? buildRichSense1Explanation(entry, quickMy, s) : null;
+              return `
               <div class="classic-sense-item">
-                ${showEn ? `
+                ${showEn && s.en ? `
                   <div class="classic-sense-en-row">
                     <span class="sense-num">${idx + 1}</span>
                     <span class="classic-sense-en">${escapeHtml(s.en)}</span>
                   </div>
                 ` : ''}
-                ${showMy ? `<p class="classic-sense-my">${showEn ? '' : `<span class="sense-num">${idx + 1}</span>`}${escapeHtml(s.my)}</p>` : ''}
+                ${showMy && s.my ? `<p class="classic-sense-my">${showEn && s.en ? '' : `<span class="sense-num">${idx + 1}</span>`}${escapeHtml(s.my)}</p>` : ''}
+                ${deepSentences ? `
+                  <div class="sense1-deep-box">
+                    <div class="sense1-deep-title">အသေးစိတ် ရှင်းလင်းချက်နှင့် လက်တွေ့အသုံးပြုပုံ &middot; Detailed Guide</div>
+                    <p class="sense1-deep-text">${deepSentences.map((sent) => escapeHtml(sent)).join(' ')}</p>
+                  </div>
+                ` : ''}
                 ${s.example ? `
                   <div class="classic-sense-ex-box">
                     <div class="classic-sense-ex-text">
@@ -3353,7 +3649,8 @@
                   </div>
                 ` : ''}
               </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         ` : `
           <!-- Standard Bilingual Entry: English Explanation + Myanmar Explanation -->
@@ -4152,7 +4449,7 @@
         <div class="about-logo-center">
           <img src="icons/app-logo.png" alt="AGX Eng-Myan Dictionary" />
           <h3 style="margin:4px 0 0;">AGX English- Myanmar Dictionary</h3>
-          <span class="pos-pill">Version 2.0.2 &middot; iPhone &amp; Android</span>
+          <span class="pos-pill">Version 3.0.0 &middot; iPhone &amp; Android</span>
         </div>
         <div class="tool-result-box my-box">
           <p style="margin:0 0 8px;"><strong>AGX English- Myanmar Dictionary</strong> သည် အင်္ဂလိပ်စကားလုံးများကို အင်္ဂလိပ်လိုရော မြန်မာလိုပါ ပြည့်ပြည့်စုံစုံ ရှင်းလင်းဖော်ပြပေးပြီး <strong>British (UK) &amp; American (USA)</strong> အသံထွက်ဖြင့် နားထောင်နိုင်သော အဘိဓာန်ဖြစ်ပါသည်။</p>
@@ -4342,6 +4639,10 @@
         const exactOffline = DICT_MAP.get(q.toLowerCase());
         if (exactOffline) {
           selectEntry(exactOffline);
+        } else if (/[\u1000-\u109F]/.test(q)) {
+          const revHits = getFilteredEntries(q, 'ALL');
+          if (revHits.length > 0) selectEntry(revHits[0]);
+          else lookupWordOnline(q);
         } else {
           lookupWordOnline(q);
         }
