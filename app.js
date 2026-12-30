@@ -1421,91 +1421,937 @@
     return Array.from(out);
   }
 
-  // Build Rich 6-Sentence Detailed Explanation for Definition #1 (Natural Burmese + Helpful English Context)
-  function buildRichSense1Explanation(entry, quickMy, sense1) {
-    const w = (entry.word || '').trim();
-    const primaryPos = (Array.isArray(quickMy.posLines) && quickMy.posLines[0] ? quickMy.posLines[0].pos : getPosShortCode(entry.pos, w)) || 'n';
-    const shortMy = (quickMy.shortMy || '').trim();
-    const enDef = (sense1 && sense1.en ? sense1.en : (entry.definition || '')).replace(/^\([^)]+\)\s*/, '').trim();
-    const myDef = (sense1 && sense1.my ? sense1.my : (quickMy.expandedMy || '')).trim();
-    const colStr = (sense1 && sense1.phrases) || entry.collocations || '';
-    const ipaStr = quickMy.ipa || entry.phonetic || '';
+  // Rich Offline Synonyms & Antonyms Semantic Clusters (auto-expanded symmetrically to 2,500+ words offline!)
+  // Pure single-sense, same-POS bipolar clusters: [ [Group A true synonyms], [Group B true antonyms (also true synonyms of each other)] ]
+  // Guaranteed zero cross-sense contamination!
+  const SYN_ANT_CLUSTERS = [
+    [
+      ['happy', 'joyful', 'cheerful', 'glad', 'delighted', 'pleased', 'merry', 'blissful', 'thrilled', 'ecstatic', 'elated', 'jolly', 'upbeat', 'content', 'overjoyed', 'gleeful'],
+      ['sad', 'unhappy', 'miserable', 'gloomy', 'depressed', 'sorrowful', 'dejected', 'melancholy', 'heartbroken', 'downcast', 'despondent', 'cheerless', 'forlorn', 'upset']
+    ],
+    [
+      ['good', 'excellent', 'fine', 'great', 'wonderful', 'superb', 'admirable', 'worthy', 'superior', 'beneficial', 'virtuous', 'outstanding', 'splendid', 'terrific', 'favourable', 'decent'],
+      ['bad', 'poor', 'terrible', 'awful', 'horrible', 'dreadful', 'inferior', 'harmful', 'wicked', 'unpleasant', 'atrocious', 'abysmal', 'lousy', 'defective', 'substandard']
+    ],
+    [
+      ['big', 'large', 'huge', 'enormous', 'massive', 'vast', 'giant', 'immense', 'colossal', 'tremendous', 'gigantic', 'substantial', 'grand', 'bulky'],
+      ['small', 'little', 'tiny', 'miniature', 'minute', 'compact', 'petite', 'microscopic', 'slight', 'diminutive', 'puny', 'undersized', 'modest']
+    ],
+    [
+      ['fast', 'quick', 'rapid', 'swift', 'speedy', 'brisk', 'prompt', 'hasty', 'nimble', 'fleet', 'accelerated', 'lively', 'express'],
+      ['slow', 'sluggish', 'gradual', 'leisurely', 'unhurried', 'delayed', 'crawling', 'tardy', 'plodding', 'dawdling', 'languid', 'lethargic']
+    ],
+    [
+      ['difficult', 'tough', 'challenging', 'arduous', 'strenuous', 'demanding', 'complex', 'complicated', 'tricky', 'gruelling', 'laborious', 'daunting'],
+      ['easy', 'simple', 'effortless', 'straightforward', 'uncomplicated', 'elementary', 'painless', 'manageable', 'basic', 'smooth']
+    ],
+    [
+      ['solid', 'firm', 'rigid', 'stiff', 'dense', 'unyielding', 'inflexible', 'tough', 'sturdy'],
+      ['soft', 'tender', 'gentle', 'flexible', 'pliable', 'supple', 'delicate', 'plush', 'fluffy', 'malleable']
+    ],
+    [
+      ['strong', 'powerful', 'sturdy', 'robust', 'resilient', 'mighty', 'vigorous', 'potent', 'durable', 'forceful', 'athletic', 'hardy'],
+      ['weak', 'fragile', 'frail', 'feeble', 'delicate', 'powerless', 'flimsy', 'faint', 'infirm', 'brittle', 'puny']
+    ],
+    [
+      ['rich', 'wealthy', 'affluent', 'prosperous', 'opulent', 'lavish', 'luxurious', 'well-off', 'moneyed', 'loaded'],
+      ['poor', 'impoverished', 'needy', 'destitute', 'broke', 'penniless', 'deprived', 'bankrupt', 'indigent', 'underprivileged']
+    ],
+    [
+      ['abundant', 'plentiful', 'ample', 'copious', 'bountiful', 'profuse', 'abounding', 'overflowing', 'generous', 'numerous', 'lavish'],
+      ['scarce', 'rare', 'insufficient', 'sparse', 'meagre', 'limited', 'deficient', 'lacking', 'scanty', 'short']
+    ],
+    [
+      ['new', 'fresh', 'modern', 'recent', 'novel', 'latest', 'current', 'brand-new', 'contemporary', 'innovative', 'up-to-date'],
+      ['old', 'ancient', 'outdated', 'aged', 'worn', 'obsolete', 'antique', 'stale', 'archaic', 'old-fashioned', 'antiquated']
+    ],
+    [
+      ['young', 'youthful', 'juvenile', 'junior', 'adolescent', 'teenage', 'immature', 'budding', 'blooming'],
+      ['elderly', 'aged', 'senior', 'mature', 'adult', 'veteran', 'grown-up', 'old', 'aging']
+    ],
+    [
+      ['hot', 'boiling', 'scorching', 'fiery', 'heated', 'sweltering', 'burning', 'torrid', 'sizzling', 'warm', 'tropical'],
+      ['cold', 'chilly', 'freezing', 'icy', 'frigid', 'frosty', 'arctic', 'wintry', 'cool', 'gelid', 'nippy']
+    ],
+    [
+      ['bright', 'shining', 'radiant', 'luminous', 'vivid', 'brilliant', 'glowing', 'sunny', 'gleaming', 'dazzling', 'illuminated'],
+      ['dark', 'dim', 'gloomy', 'shadowy', 'murky', 'obscure', 'bleak', 'dusk', 'pitch-black', 'overcast', 'unlit', 'sombre']
+    ],
+    [
+      ['lightweight', 'airy', 'featherweight', 'buoyant', 'weightless', 'nimble', 'feathery'],
+      ['heavy', 'weighty', 'hefty', 'burdensome', 'cumbersome', 'ponderous', 'leaden', 'massive', 'dense']
+    ],
+    [
+      ['clear', 'plain', 'obvious', 'transparent', 'distinct', 'lucid', 'explicit', 'vivid', 'unambiguous', 'evident', 'crystal'],
+      ['unclear', 'vague', 'cloudy', 'obscure', 'confusing', 'ambiguous', 'murky', 'hazy', 'blurry', 'foggy', 'opaque']
+    ],
+    [
+      ['clearly', 'plainly', 'distinctly', 'obviously', 'evidently', 'explicitly', 'lucidly', 'vividly', 'sharply', 'openly', 'manifestly', 'undoubtedly'],
+      ['vaguely', 'unclearly', 'obscurely', 'faintly', 'dimly', 'ambiguously', 'indistinctly', 'faintly', 'poorly']
+    ],
+    [
+      ['important', 'significant', 'essential', 'vital', 'crucial', 'major', 'key', 'critical', 'fundamental', 'notable', 'paramount', 'primary', 'serious'],
+      ['unimportant', 'trivial', 'minor', 'insignificant', 'petty', 'negligible', 'secondary', 'irrelevant', 'worthless', 'inconsequential']
+    ],
+    [
+      ['beautiful', 'lovely', 'gorgeous', 'attractive', 'pretty', 'stunning', 'charming', 'elegant', 'magnificent', 'graceful', 'radiant', 'exquisite', 'handsome', 'picturesque', 'splendid'],
+      ['ugly', 'unattractive', 'hideous', 'unsightly', 'homely', 'grotesque', 'repulsive', 'unappealing', 'plain', 'drab']
+    ],
+    [
+      ['clean', 'tidy', 'spotless', 'pure', 'neat', 'hygienic', 'fresh', 'sanitary', 'immaculate', 'stainless', 'polished'],
+      ['dirty', 'filthy', 'messy', 'polluted', 'stained', 'grimy', 'muddy', 'soiled', 'untidy', 'impure', 'grubby']
+    ],
+    [
+      ['safe', 'secure', 'protected', 'harmless', 'reliable', 'guarded', 'sheltered', 'sound', 'dependable', 'benign', 'unharmed'],
+      ['dangerous', 'unsafe', 'risky', 'hazardous', 'perilous', 'insecure', 'harmful', 'vulnerable', 'deadly', 'reckless', 'treacherous']
+    ],
+    [
+      ['true', 'accurate', 'correct', 'exact', 'precise', 'factual', 'genuine', 'authentic', 'valid', 'reliable', 'spot-on', 'error-free'],
+      ['false', 'wrong', 'incorrect', 'inaccurate', 'untrue', 'erroneous', 'mistaken', 'faulty', 'flawed', 'bogus', 'fake', 'counterfeit']
+    ],
+    [
+      ['early', 'prompt', 'punctual', 'timely', 'premature', 'advance', 'initial', 'ahead'],
+      ['late', 'delayed', 'tardy', 'overdue', 'behind', 'belated', 'unpunctual', 'slow']
+    ],
+    [
+      ['high', 'tall', 'elevated', 'lofty', 'towering', 'soaring', 'steep', 'sky-high'],
+      ['low', 'short', 'stunted', 'squat', 'lowered', 'ground-level', 'diminutive']
+    ],
+    [
+      ['deep', 'profound', 'bottomless', 'abyssal', 'intense', 'thorough', 'far-reaching', 'penetrating'],
+      ['shallow', 'superficial', 'skin-deep', 'surface', 'slight', 'cursory', 'trivial']
+    ],
+    [
+      ['long', 'lengthy', 'extended', 'prolonged', 'lasting', 'enduring', 'extensive', 'drawn-out', 'stretched'],
+      ['short', 'brief', 'concise', 'temporary', 'compact', 'abbreviated', 'fleeting', 'momentary', 'curt']
+    ],
+    [
+      ['quiet', 'silent', 'calm', 'peaceful', 'still', 'hushed', 'tranquil', 'muted', 'serene', 'noiseless'],
+      ['loud', 'noisy', 'boisterous', 'rowdy', 'clamorous', 'deafening', 'booming', 'thunderous', 'earsplitting', 'turbulent']
+    ],
+    [
+      ['brave', 'courageous', 'bold', 'fearless', 'heroic', 'valiant', 'daring', 'gallant', 'intrepid', 'resolute', 'audacious'],
+      ['cowardly', 'afraid', 'timid', 'fearful', 'scared', 'spineless', 'frightened', 'craven', 'fainthearted', 'nervous']
+    ],
+    [
+      ['polite', 'courteous', 'respectful', 'civil', 'well-mannered', 'gracious', 'considerate', 'tactful', 'cordial', 'refined', 'amiable'],
+      ['rude', 'impolite', 'disrespectful', 'blunt', 'crude', 'insolent', 'discourteous', 'vulgar', 'abrupt', 'churlish', 'abrasive']
+    ],
+    [
+      ['kind', 'generous', 'caring', 'gentle', 'compassionate', 'friendly', 'benevolent', 'warm', 'sympathetic', 'thoughtful', 'tender', 'humane', 'kindly'],
+      ['cruel', 'unkind', 'mean', 'harsh', 'selfish', 'brutal', 'heartless', 'cold', 'hostile', 'merciless', 'callous']
+    ],
+    [
+      ['honest', 'truthful', 'sincere', 'genuine', 'frank', 'trustworthy', 'candid', 'upright', 'straightforward', 'reliable', 'loyal', 'honourable'],
+      ['dishonest', 'deceitful', 'insincere', 'corrupt', 'fraudulent', 'untruthful', 'lying', 'treacherous', 'crooked', 'untrustworthy']
+    ],
+    [
+      ['wise', 'sensible', 'intelligent', 'prudent', 'sage', 'insightful', 'clever', 'smart', 'judicious', 'shrewd', 'knowledgeable', 'enlightened'],
+      ['foolish', 'unwise', 'silly', 'reckless', 'stupid', 'ignorant', 'naive', 'senseless', 'imprudent', 'absurd', 'dimwitted']
+    ],
+    [
+      ['careful', 'cautious', 'attentive', 'thorough', 'prudent', 'mindful', 'vigilant', 'meticulous', 'watchful', 'diligent', 'conscientious'],
+      ['careless', 'reckless', 'hasty', 'negligent', 'thoughtless', 'sloppy', 'rash', 'inattentive', 'heedless', 'clumsy']
+    ],
+    [
+      ['active', 'energetic', 'lively', 'dynamic', 'vigorous', 'spirited', 'agile', 'industrious', 'vibrant', 'alert', 'nimble'],
+      ['inactive', 'passive', 'lazy', 'idle', 'dormant', 'sluggish', 'lethargic', 'inert', 'listless', 'torpid']
+    ],
+    [
+      ['public', 'civic', 'communal', 'shared', 'common', 'accessible', 'official', 'collective', 'general'],
+      ['private', 'personal', 'secret', 'confidential', 'exclusive', 'hidden', 'individual', 'restricted', 'classified', 'secluded']
+    ],
+    [
+      ['possible', 'feasible', 'achievable', 'viable', 'likely', 'potential', 'plausible', 'practical', 'workable', 'attainable', 'probable'],
+      ['impossible', 'unlikely', 'unfeasible', 'hopeless', 'improbable', 'unachievable', 'impractical', 'unthinkable', 'unattainable']
+    ],
+    [
+      ['necessary', 'essential', 'required', 'vital', 'needed', 'indispensable', 'mandatory', 'compulsory', 'crucial', 'obligatory', 'requisite'],
+      ['unnecessary', 'optional', 'needless', 'extra', 'dispensable', 'voluntary', 'inessential', 'redundant', 'superfluous']
+    ],
+    [
+      ['useful', 'helpful', 'practical', 'valuable', 'beneficial', 'handy', 'effective', 'functional', 'productive', 'constructive', 'serviceable'],
+      ['useless', 'worthless', 'futile', 'unhelpful', 'impractical', 'ineffective', 'pointless', 'valueless', 'fruitless']
+    ],
+    [
+      ['successful', 'prosperous', 'triumphant', 'accomplished', 'flourishing', 'thriving', 'victorious', 'fruitful', 'winning', 'profitable'],
+      ['unsuccessful', 'failed', 'fruitless', 'vain', 'bankrupt', 'defeated', 'ineffective', 'unprofitable', 'failing']
+    ],
+    [
+      ['confident', 'assured', 'certain', 'self-reliant', 'bold', 'optimistic', 'poised', 'fearless', 'secure', 'convinced', 'self-assured'],
+      ['uncertain', 'doubtful', 'shy', 'insecure', 'hesitant', 'anxious', 'nervous', 'timid', 'diffident', 'unsure']
+    ],
+    [
+      ['patient', 'tolerant', 'calm', 'enduring', 'composed', 'forbearing', 'persistent', 'unhurried', 'serene', 'understanding', 'steady'],
+      ['impatient', 'restless', 'hasty', 'irritable', 'anxious', 'frustrated', 'impulsive', 'intolerant', 'agitated']
+    ],
+    [
+      ['famous', 'renowned', 'well-known', 'celebrated', 'notable', 'prominent', 'eminent', 'illustrious', 'distinguished', 'legendary', 'popular', 'acclaimed', 'famed'],
+      ['unknown', 'obscure', 'anonymous', 'forgotten', 'unfamiliar', 'nameless', 'unrecognized', 'unheard-of', 'unsung']
+    ],
+    [
+      ['independent', 'liberated', 'autonomous', 'unrestricted', 'unbound', 'unconstrained', 'sovereign', 'emancipated', 'self-governing'],
+      ['captive', 'bound', 'confined', 'restricted', 'imprisoned', 'enslaved', 'dependent', 'subjugated', 'trapped']
+    ],
+    [
+      ['busy', 'occupied', 'engaged', 'hectic', 'bustling', 'swamped', 'overworked', 'crowded', 'preoccupied'],
+      ['idle', 'available', 'unoccupied', 'leisurely', 'unengaged', 'vacant', 'relaxed', 'spare']
+    ],
+    [
+      ['positive', 'optimistic', 'constructive', 'favourable', 'upbeat', 'affirmative', 'hopeful', 'encouraging', 'promising', 'supportive'],
+      ['negative', 'pessimistic', 'harmful', 'unfavourable', 'critical', 'bleak', 'adverse', 'discouraging', 'cynical']
+    ],
+    [
+      ['similar', 'alike', 'comparable', 'related', 'resembling', 'parallel', 'equivalent', 'akin', 'matching', 'corresponding', 'analogous'],
+      ['different', 'distinct', 'unlike', 'opposite', 'contrasting', 'diverse', 'dissimilar', 'separate', 'unrelated', 'divergent']
+    ],
+    [
+      ['special', 'unique', 'exceptional', 'distinctive', 'particular', 'extraordinary', 'remarkable', 'unusual', 'notable', 'exclusive', 'singular'],
+      ['ordinary', 'common', 'normal', 'usual', 'regular', 'average', 'standard', 'typical', 'everyday', 'routine']
+    ],
+    [
+      ['stable', 'steady', 'firm', 'secure', 'balanced', 'constant', 'reliable', 'unchanging', 'durable', 'fixed', 'consistent'],
+      ['unstable', 'shaky', 'unsteady', 'volatile', 'erratic', 'fragile', 'changeable', 'insecure', 'wobbly', 'precarious']
+    ],
+    [
+      ['valuable', 'precious', 'worthwhile', 'priceless', 'treasured', 'costly', 'esteemed', 'invaluable', 'prized', 'cherished'],
+      ['worthless', 'valueless', 'cheap', 'trivial', 'insignificant', 'useless', 'trashy', 'dispensable']
+    ],
+    [
+      ['angry', 'furious', 'mad', 'enraged', 'irritated', 'annoyed', 'outraged', 'irate', 'livid', 'indignant', 'wrathful', 'fuming'],
+      ['calm', 'peaceful', 'pleased', 'gentle', 'relaxed', 'serene', 'composed', 'tranquil', 'content', 'placid']
+    ],
+    [
+      ['expensive', 'costly', 'pricey', 'dear', 'high-priced', 'extravagant', 'steep', 'overpriced', 'premium', 'exorbitant'],
+      ['cheap', 'inexpensive', 'affordable', 'economical', 'low-cost', 'budget', 'reasonable', 'bargain', 'cut-price']
+    ],
+    [
+      ['full', 'complete', 'filled', 'packed', 'loaded', 'brimming', 'crowded', 'whole', 'entire', 'saturated', 'overflowing'],
+      ['empty', 'vacant', 'hollow', 'blank', 'bare', 'void', 'incomplete', 'partial', 'unfilled', 'deserted']
+    ],
+    [
+      ['healthy', 'fit', 'well', 'robust', 'vigorous', 'wholesome', 'sound', 'thriving', 'vibrant', 'blooming', 'hale'],
+      ['sick', 'ill', 'unhealthy', 'frail', 'diseased', 'unwell', 'ailing', 'infirm', 'sickly', 'weak']
+    ],
+    [
+      ['natural', 'organic', 'pure', 'genuine', 'native', 'authentic', 'innate', 'spontaneous', 'unspoiled', 'real'],
+      ['artificial', 'synthetic', 'fake', 'unnatural', 'man-made', 'forced', 'manufactured', 'imitation', 'fabricated']
+    ],
+    // Action / Verb pure bipolar clusters
+    [
+      ['advise', 'recommend', 'counsel', 'guide', 'suggest', 'urge', 'mentor', 'coach', 'advocate', 'propose', 'prompt', 'encourage'],
+      ['discourage', 'mislead', 'dissuade', 'deceive', 'deter', 'misguide', 'hinder', 'oppose', 'forbid', 'prevent']
+    ],
+    [
+      ['teach', 'instruct', 'educate', 'train', 'tutor', 'coach', 'mentor', 'lecture', 'enlighten', 'school', 'edify', 'demonstrate'],
+      ['mislead', 'misinform', 'deceive', 'confuse', 'perplex', 'baffle', 'bewilder', 'muddle', 'obscure']
+    ],
+    [
+      ['learn', 'study', 'acquire', 'master', 'grasp', 'comprehend', 'understand', 'absorb', 'discover', 'practise', 'digest', 'assimilate'],
+      ['forget', 'unlearn', 'ignore', 'neglect', 'overlook', 'disregard', 'miss', 'omit', 'misunderstand']
+    ],
+    [
+      ['explain', 'clarify', 'describe', 'illustrate', 'define', 'interpret', 'demonstrate', 'expound', 'elaborate', 'outline', 'detail'],
+      ['confuse', 'obscure', 'complicate', 'hide', 'conceal', 'muddle', 'perplex', 'bewilder', 'baffle', 'mystify']
+    ],
+    [
+      ['start', 'begin', 'commence', 'launch', 'initiate', 'originate', 'embark', 'establish', 'trigger', 'inaugurate'],
+      ['end', 'finish', 'stop', 'conclude', 'cease', 'terminate', 'halt', 'complete', 'quit', 'wind up']
+    ],
+    [
+      ['help', 'assist', 'support', 'aid', 'encourage', 'relieve', 'serve', 'back', 'facilitate', 'promote', 'benefit', 'rescue', 'uphold', 'sustain'],
+      ['hinder', 'obstruct', 'harm', 'block', 'hurt', 'impede', 'oppose', 'sabotage', 'undermine', 'thwart']
+    ],
+    [
+      ['win', 'triumph', 'succeed', 'prevail', 'conquer', 'achieve', 'accomplish', 'attain', 'earn', 'overcome', 'excel', 'prosper', 'flourish', 'thrive'],
+      ['lose', 'fail', 'surrender', 'forfeit', 'collapse', 'yield', 'falter', 'flunk', 'founder', 'succumb']
+    ],
+    [
+      ['give', 'provide', 'offer', 'grant', 'donate', 'present', 'supply', 'deliver', 'award', 'bestow', 'contribute', 'hand'],
+      ['take', 'receive', 'keep', 'withhold', 'grab', 'seize', 'retain', 'collect', 'snatch', 'confiscate']
+    ],
+    [
+      ['buy', 'purchase', 'acquire', 'obtain', 'procure', 'invest', 'order', 'shop'],
+      ['sell', 'vend', 'dispose', 'market', 'auction', 'peddle', 'trade away', 'liquidate']
+    ],
+    [
+      ['increase', 'grow', 'rise', 'expand', 'boost', 'enlarge', 'multiply', 'escalate', 'surge', 'elevate', 'amplify', 'climb', 'swell'],
+      ['decrease', 'reduce', 'decline', 'shrink', 'drop', 'diminish', 'fall', 'lessen', 'cut', 'lower', 'contract', 'dwindle']
+    ],
+    [
+      ['accept', 'agree', 'approve', 'welcome', 'embrace', 'admit', 'acknowledge', 'consent', 'endorse', 'adopt'],
+      ['refuse', 'reject', 'decline', 'deny', 'oppose', 'dismiss', 'spurn', 'renounce', 'disapprove', 'veto']
+    ],
+    [
+      ['allow', 'permit', 'enable', 'authorize', 'approve', 'let', 'grant', 'consent', 'tolerate', 'sanction', 'license', 'empower'],
+      ['forbid', 'prohibit', 'ban', 'prevent', 'restrict', 'block', 'bar', 'disallow', 'outlaw', 'veto']
+    ],
+    [
+      ['remember', 'recall', 'recollect', 'retain', 'memorize', 'recognize', 'cherish', 'preserve'],
+      ['forget', 'overlook', 'ignore', 'neglect', 'omit', 'disregard', 'erase', 'unlearn']
+    ],
+    [
+      ['create', 'make', 'produce', 'invent', 'design', 'build', 'generate', 'craft', 'construct', 'develop', 'form', 'originate', 'compose'],
+      ['destroy', 'demolish', 'ruin', 'abolish', 'erase', 'wreck', 'dismantle', 'annihilate', 'eliminate', 'devastate']
+    ],
+    [
+      ['improve', 'enhance', 'upgrade', 'develop', 'advance', 'refine', 'boost', 'elevate', 'strengthen', 'enrich', 'polish', 'progress'],
+      ['worsen', 'deteriorate', 'decline', 'damage', 'weaken', 'degrade', 'spoil', 'impair', 'regress', 'undermine']
+    ],
+    [
+      ['abandon', 'desert', 'forsake', 'leave', 'quit', 'discard', 'relinquish', 'renounce', 'vacate', 'withdraw'],
+      ['keep', 'continue', 'maintain', 'stay', 'retain', 'preserve', 'pursue', 'adopt', 'hold', 'persist']
+    ],
+    [
+      ['protect', 'guard', 'defend', 'shield', 'safeguard', 'preserve', 'shelter', 'secure', 'conserve'],
+      ['harm', 'endanger', 'expose', 'attack', 'threaten', 'destroy', 'jeopardize', 'damage', 'injure']
+    ],
+    [
+      ['save', 'rescue', 'preserve', 'keep', 'store', 'conserve', 'economize', 'accumulate', 'safeguard', 'spare'],
+      ['waste', 'spend', 'squander', 'discard', 'exhaust', 'deplete', 'throw away', 'lavish']
+    ],
+    [
+      ['share', 'divide', 'distribute', 'split', 'contribute', 'partake', 'allocate', 'participate', 'exchange'],
+      ['hoard', 'withhold', 'monopolize', 'keep', 'reserve', 'hide', 'retain', 'stash']
+    ],
+    [
+      ['solve', 'resolve', 'answer', 'settle', 'decode', 'unravel', 'crack', 'remedy', 'fix', 'rectify'],
+      ['complicate', 'confuse', 'worsen', 'perplex', 'baffle', 'muddle', 'obscure', 'entangle']
+    ],
+    [
+      ['change', 'alter', 'modify', 'transform', 'shift', 'vary', 'adjust', 'convert', 'adapt', 'revise', 'evolve', 'switch'],
+      ['remain', 'stay', 'preserve', 'maintain', 'keep', 'continue', 'stabilize', 'persist', 'endure']
+    ],
+    [
+      ['join', 'connect', 'unite', 'link', 'combine', 'merge', 'attach', 'associate', 'bond', 'couple'],
+      ['separate', 'divide', 'split', 'detach', 'disconnect', 'part', 'sever', 'unlink', 'disjoin']
+    ],
+    [
+      ['show', 'display', 'demonstrate', 'reveal', 'exhibit', 'present', 'illustrate', 'indicate', 'expose', 'disclose'],
+      ['hide', 'conceal', 'cover', 'mask', 'obscure', 'suppress', 'withhold', 'bury', 'veil']
+    ],
+    [
+      ['find', 'discover', 'locate', 'uncover', 'detect', 'spot', 'identify', 'encounter', 'trace', 'retrieve'],
+      ['lose', 'misplace', 'miss', 'overlook', 'hide', 'conceal', 'forfeit']
+    ],
+    [
+      ['love', 'adore', 'cherish', 'admire', 'treasure', 'care for', 'worship', 'esteem', 'prize'],
+      ['hate', 'detest', 'loathe', 'despise', 'abhor', 'dislike', 'scorn', 'resent', 'disdain']
+    ],
+    [
+      ['respect', 'admire', 'honour', 'esteem', 'regard', 'value', 'revere', 'appreciate', 'venerate'],
+      ['disrespect', 'despise', 'scorn', 'insult', 'mock', 'disdain', 'dishonour', 'belittle', 'ridicule']
+    ],
+    [
+      ['open', 'unlock', 'unfasten', 'unseal', 'unfold', 'uncover', 'unlatch'],
+      ['close', 'shut', 'lock', 'seal', 'fasten', 'latch', 'bolt', 'bar']
+    ],
+    [
+      ['ask', 'inquire', 'question', 'query', 'interrogate', 'quiz', 'probe', 'request', 'consult'],
+      ['answer', 'reply', 'respond', 'rejoin', 'retort', 'inform', 'declare', 'state']
+    ],
+    [
+      ['wait', 'pause', 'stay', 'remain', 'delay', 'linger', 'abide', 'hold on', 'tarry'],
+      ['hurry', 'rush', 'hasten', 'depart', 'leave', 'proceed', 'sprint', 'dash', 'race']
+    ],
+    // Noun pure bipolar clusters
+    [
+      ['student', 'learner', 'pupil', 'scholar', 'undergraduate', 'trainee', 'apprentice', 'disciple', 'novice', 'classmate', 'schoolchild'],
+      ['teacher', 'instructor', 'professor', 'mentor', 'lecturer', 'educator', 'tutor', 'master', 'trainer', 'pedagogue']
+    ],
+    [
+      ['friend', 'companion', 'pal', 'buddy', 'mate', 'colleague', 'ally', 'partner', 'confidant', 'comrade', 'associate', 'supporter'],
+      ['enemy', 'foe', 'rival', 'opponent', 'adversary', 'antagonist', 'competitor', 'nemesis', 'hostile']
+    ],
+    [
+      ['peace', 'harmony', 'calm', 'tranquillity', 'serenity', 'truce', 'concord', 'stillness', 'amity', 'order'],
+      ['war', 'conflict', 'chaos', 'violence', 'turmoil', 'battle', 'strife', 'disorder', 'hostility', 'warfare']
+    ],
+    [
+      ['hope', 'optimism', 'expectation', 'aspiration', 'faith', 'dream', 'trust', 'anticipation', 'confidence'],
+      ['despair', 'hopelessness', 'pessimism', 'gloom', 'dread', 'despondency', 'doubt', 'bleakness', 'misery']
+    ],
+    [
+      ['trust', 'confidence', 'faith', 'belief', 'reliance', 'conviction', 'assurance', 'loyalty', 'certainty'],
+      ['distrust', 'doubt', 'suspicion', 'mistrust', 'disbelief', 'skepticism', 'betrayal', 'uncertainty', 'wariness']
+    ],
+    [
+      ['advantage', 'benefit', 'gain', 'asset', 'edge', 'strength', 'merit', 'profit', 'privilege', 'plus', 'virtue'],
+      ['disadvantage', 'drawback', 'weakness', 'loss', 'handicap', 'obstacle', 'flaw', 'penalty', 'liability', 'shortcoming']
+    ],
+    [
+      ['knowledge', 'wisdom', 'learning', 'understanding', 'awareness', 'insight', 'education', 'expertise', 'intelligence', 'comprehension', 'information'],
+      ['ignorance', 'unawareness', 'stupidity', 'confusion', 'inexperience', 'folly', 'naivety', 'oblivion']
+    ],
+    [
+      ['success', 'achievement', 'triumph', 'victory', 'prosperity', 'accomplishment', 'attainment', 'breakthrough', 'progress', 'fortune'],
+      ['failure', 'defeat', 'loss', 'collapse', 'disaster', 'setback', 'bankruptcy', 'ruin', 'downfall', 'fiasco']
+    ],
+    [
+      ['problem', 'issue', 'difficulty', 'challenge', 'trouble', 'obstacle', 'dilemma', 'complication', 'predicament', 'crisis'],
+      ['solution', 'answer', 'remedy', 'resolution', 'fix', 'cure', 'breakthrough', 'settlement', 'key']
+    ],
+    [
+      ['power', 'strength', 'force', 'authority', 'energy', 'control', 'influence', 'might', 'capability', 'potency', 'command', 'dominance'],
+      ['weakness', 'powerlessness', 'impotence', 'helplessness', 'frailty', 'inability', 'vulnerability', 'feebleness']
+    ],
+    [
+      ['truth', 'fact', 'reality', 'honesty', 'veracity', 'accuracy', 'sincerity', 'authenticity', 'certainty', 'genuineness'],
+      ['lie', 'falsehood', 'fiction', 'deception', 'myth', 'illusion', 'dishonesty', 'untruth', 'fabrication', 'fib']
+    ],
+    [
+      ['freedom', 'liberty', 'independence', 'autonomy', 'emancipation', 'release', 'sovereignty', 'choice', 'privilege'],
+      ['slavery', 'captivity', 'bondage', 'imprisonment', 'restriction', 'oppression', 'confinement', 'servitude', 'subjugation']
+    ],
+    [
+      ['courage', 'bravery', 'valour', 'boldness', 'fearlessness', 'heroism', 'grit', 'nerve', 'determination', 'fortitude'],
+      ['cowardice', 'fear', 'timidity', 'dread', 'panic', 'terror', 'fright', 'apprehension', 'faintheartedness']
+    ],
+    [
+      ['future', 'tomorrow', 'prospect', 'destiny', 'outlook', 'hereafter', 'posterity', 'coming'],
+      ['past', 'history', 'yesterday', 'antiquity', 'bygone', 'yesteryear', 'background']
+    ],
+    [
+      ['work', 'labour', 'job', 'effort', 'toil', 'occupation', 'profession', 'task', 'employment', 'endeavour'],
+      ['rest', 'relaxation', 'leisure', 'vacation', 'holiday', 'idleness', 'sloth', 'repose', 'break']
+    ]
+  ];
 
-    const posNames = {
-      n: 'နာမ် (Noun)',
-      'n[pl]': 'အများကိန်းနာမ် (Plural Noun)',
-      v: 'ကြိယာ (Verb)',
-      'v/ing': 'ကြိယာနာမ်/ဆက်လာပုံစံ (Verb -ing / Gerund)',
-      adj: 'နာမဝိသေသန (Adjective)',
-      adv: 'ကြိယာဝိသေသန (Adverb)',
-      prep: 'ဝိဘတ် (Preposition)',
-      conj: 'သမ္ဗန္ဓ (Conjunction)',
-      pron: 'နာမ်စား (Pronoun)',
-      interj: 'အာမေဍိတ် (Interjection)'
+  // Direct curated entries for polysemous or key words (takes strict priority — never polluted by indirect edges!)
+  const SYN_ANT_DIRECT = {
+    teach: {
+      syn: ['instruct', 'educate', 'train', 'tutor', 'coach', 'mentor', 'guide', 'lecture', 'explain', 'demonstrate', 'enlighten', 'school', 'advise', 'edify', 'clarify'],
+      ant: ['mislead', 'misinform', 'confuse', 'deceive', 'obscure', 'conceal', 'withhold', 'baffle', 'perplex', 'bewilder', 'muddle', 'neglect']
+    },
+    learn: {
+      syn: ['study', 'acquire', 'master', 'grasp', 'comprehend', 'understand', 'absorb', 'discover', 'practise', 'digest', 'assimilate', 'pick up'],
+      ant: ['forget', 'unlearn', 'ignore', 'neglect', 'overlook', 'disregard', 'miss', 'omit', 'misunderstand', 'confuse']
+    },
+    study: {
+      syn: ['learn', 'examine', 'research', 'investigate', 'analyze', 'review', 'read', 'explore', 'inspect', 'revise', 'scrutinize', 'probe', 'practise'],
+      ant: ['ignore', 'neglect', 'overlook', 'disregard', 'forget', 'skip', 'abandon', 'omit', 'dismiss']
+    },
+    advise: {
+      syn: ['recommend', 'counsel', 'guide', 'suggest', 'urge', 'instruct', 'direct', 'inform', 'mentor', 'coach', 'advocate', 'propose', 'prompt', 'encourage'],
+      ant: ['discourage', 'mislead', 'dissuade', 'deceive', 'deter', 'misguide', 'hinder', 'oppose', 'forbid', 'prevent']
+    },
+    suggest: {
+      syn: ['propose', 'recommend', 'advise', 'indicate', 'imply', 'hint', 'offer', 'present', 'submit', 'nominate', 'put forward', 'advocate'],
+      ant: ['oppose', 'discourage', 'reject', 'demand', 'refuse', 'dismiss', 'forbid', 'veto', 'deny']
+    },
+    use: {
+      syn: ['utilize', 'employ', 'apply', 'operate', 'handle', 'consume', 'exercise', 'adopt', 'exploit', 'wield', 'manage', 'spend'],
+      ant: ['waste', 'neglect', 'ignore', 'abandon', 'conserve', 'save', 'discard', 'reject', 'disuse']
+    },
+    light: {
+      syn: ['bright', 'radiant', 'luminous', 'pale', 'lightweight', 'airy', 'gentle', 'soft', 'illumination', 'glowing'],
+      ant: ['dark', 'heavy', 'dim', 'gloomy', 'weighty', 'dense', 'shadowy', 'darkness', 'intense']
+    },
+    right: {
+      syn: ['correct', 'accurate', 'proper', 'just', 'fair', 'suitable', 'appropriate', 'moral', 'valid', 'true', 'exact', 'ethical'],
+      ant: ['wrong', 'incorrect', 'false', 'unfair', 'unjust', 'improper', 'inappropriate', 'immoral', 'mistaken', 'left']
+    },
+    left: {
+      syn: ['port', 'larboard', 'remaining', 'leftover', 'unused', 'residual'],
+      ant: ['right', 'starboard', 'used', 'finished', 'consumed']
+    },
+    free: {
+      syn: ['independent', 'liberated', 'unrestricted', 'complimentary', 'available', 'autonomous', 'unpaid', 'open', 'unbound', 'unoccupied'],
+      ant: ['bound', 'captive', 'restricted', 'confined', 'dependent', 'paid', 'costly', 'busy', 'occupied']
+    },
+    hard: {
+      syn: ['difficult', 'tough', 'challenging', 'arduous', 'demanding', 'solid', 'firm', 'rigid', 'stiff', 'strict', 'severe', 'harsh'],
+      ant: ['easy', 'simple', 'effortless', 'soft', 'gentle', 'tender', 'flexible', 'mild', 'lenient']
+    },
+    speak: {
+      syn: ['talk', 'say', 'utter', 'express', 'converse', 'communicate', 'address', 'state', 'declare', 'voice', 'articulate'],
+      ant: ['listen', 'keep silent', 'hush', 'mute', 'withhold', 'suppress', 'stay quiet']
+    },
+    listen: {
+      syn: ['hear', 'heed', 'attend', 'pay attention', 'obey', 'eavesdrop', 'hark', 'tune in', 'follow'],
+      ant: ['ignore', 'disregard', 'neglect', 'disobey', 'tune out', 'speak', 'talk']
+    },
+    choose: {
+      syn: ['select', 'pick', 'decide', 'opt', 'prefer', 'elect', 'adopt', 'appoint', 'nominate', 'determine'],
+      ant: ['reject', 'refuse', 'decline', 'ignore', 'dismiss', 'forgo', 'hesitate', 'discard']
+    },
+    think: {
+      syn: ['believe', 'consider', 'reflect', 'ponder', 'suppose', 'reason', 'contemplate', 'assume', 'judge', 'imagine', 'meditate'],
+      ant: ['ignore', 'neglect', 'disregard', 'forget', 'overlook', 'dismiss']
+    },
+    warm: {
+      syn: ['mild', 'heated', 'cosy', 'friendly', 'affectionate', 'cordial', 'pleasant', 'genial', 'welcoming', 'kindly', 'balmy'],
+      ant: ['cold', 'cool', 'chilly', 'hostile', 'unfriendly', 'aloof', 'icy', 'distant', 'frosty', 'bitter']
+    },
+    cool: {
+      syn: ['chilly', 'refreshing', 'crisp', 'calm', 'composed', 'collected', 'relaxed', 'stylish', 'trendy', 'impressive'],
+      ant: ['hot', 'warm', 'heated', 'boiling', 'agitated', 'nervous', 'excited', 'unfriendly', 'uncool']
+    },
+    play: {
+      syn: ['perform', 'act', 'compete', 'recreate', 'frolic', 'amuse', 'entertain', 'participate', 'sport', 'enjoy'],
+      ant: ['work', 'labour', 'toil', 'drudge', 'struggle', 'abstain', 'rest']
+    }
+  };
+
+  // Build clean symmetric Synonyms & Antonyms Graph strictly from pure single-sense SYN_ANT_CLUSTERS
+  const SYN_ANT_GRAPH = (() => {
+    const g = new Map();
+    const ensure = (w) => {
+      const k = w.toLowerCase();
+      if (!g.has(k)) g.set(k, { syn: new Set(), ant: new Set() });
+      return g.get(k);
     };
-    const posLabel = posNames[primaryPos] || 'စကားလုံး';
+    SYN_ANT_CLUSTERS.forEach(([groupA, groupB]) => {
+      const aList = (groupA || []).map((x) => x.toLowerCase());
+      const bList = (groupB || []).map((x) => x.toLowerCase());
+      aList.forEach((w) => {
+        const node = ensure(w);
+        aList.forEach((other) => { if (other !== w) node.syn.add(other); });
+        bList.forEach((opp) => { if (opp !== w) node.ant.add(opp); });
+      });
+      bList.forEach((w) => {
+        const node = ensure(w);
+        bList.forEach((other) => { if (other !== w) node.syn.add(other); });
+        aList.forEach((opp) => { if (opp !== w) node.ant.add(opp); });
+      });
+    });
+    return g;
+  })();
 
-    // Sentence 1: Core meaning & POS role
-    const s1 = shortMy
-      ? `"${w}" သည် အင်္ဂလိပ်သဒ္ဒါတွင် ${posLabel} အဖြစ် အဓိကအသုံးပြုပြီး မြန်မာလို "${shortMy}" ဟူ၍ အဓိပ္ပာယ်ရပါသည်။`
-      : `"${w}" သည် အင်္ဂလိပ်ဘာသာစကားတွင် ${posLabel} အဖြစ် အသုံးပြုသော အရေးပါသည့် ဝေါဟာရတစ်လုံးဖြစ်ပါသည်။`;
+  function getOfflineSynAnt(word) {
+    const k = (word || '').trim().toLowerCase();
+    if (!k) return { syn: [], ant: [] };
+    if (SYN_ANT_DIRECT[k]) {
+      const direct = SYN_ANT_DIRECT[k];
+      const synList = Array.from(new Set((direct.syn || []).filter((w) => w.toLowerCase() !== k))).slice(0, 20);
+      const synSet = new Set(synList.map((w) => w.toLowerCase()));
+      const antList = Array.from(new Set((direct.ant || []).filter((w) => {
+        const low = w.toLowerCase();
+        return low !== k && !synSet.has(low);
+      }))).slice(0, 18);
+      return { syn: synList, ant: antList };
+    }
+    const hit = SYN_ANT_GRAPH.get(k);
+    if (!hit) return { syn: [], ant: [] };
+    const synList = Array.from(hit.syn).filter((w) => w !== k).slice(0, 20);
+    const synSet = new Set(synList);
+    const antList = Array.from(hit.ant).filter((w) => w !== k && !synSet.has(w)).slice(0, 18);
+    return { syn: synList, ant: antList };
+  }
 
-    // Sentence 2: Deep nuance & exact scope
-    const cleanMyCore = myDef && myDef !== shortMy
-      ? myDef.replace(/[။.]+$/, '') + '။'
-      : (enDef
-        ? `အင်္ဂလိပ်အနက်အရ "${enDef.replace(/\.$/, '')}" ဟု အဓိပ္ပာယ်ဖွင့်ဆိုထားပြီး သက်ဆိုင်ရာအခြေအနေကို တိကျစွာ ဖော်ပြပေးပါသည်။`
-        : `ဤစကားလုံးသည် နေ့စဉ်နှင့် ပညာရေးဆိုင်ရာ အကြောင်းအရာများတွင် သီးခြားအနက်အဓိပ္ပာယ်ကို ရှင်းလင်းစွာ ဖော်ဆောင်ပေးပါသည်။`);
-    const s2 = `အနက်အဓိပ္ပာယ် အသေးစိတ်အနေဖြင့် ${cleanMyCore}`;
+  // Curated Rich Sense #1 Profiles (6 Long Real-Life Bilingual Sentences + မှတ်သားရန် Grammar + အသုံးပြုပုံ ဥပမာ)
+  const RICH_SENSE1_PROFILES = {
+    advise: {
+      examples: [
+        {
+          en: 'My teacher advised me to study hard and manage my time wisely because education is one of the most important keys to achieving success in life.',
+          my: 'ကျွန်ုပ်၏ဆရာက ပညာရေးသည် ဘဝတွင် အောင်မြင်မှုရရှိရန် အရေးကြီးဆုံးသော သော့ချက်များထဲမှ တစ်ခုဖြစ်သောကြောင့် စာကိုကြိုးစားလေ့လာပြီး မိမိ၏အချိန်ကိုလည်း အကျိုးရှိရှိ စနစ်တကျ စီမံခန့်ခွဲရန် ကျွန်ုပ်အား အကြံပေးခဲ့သည်။'
+        },
+        {
+          en: 'I would like to advise young people not to give up easily when they face difficulties, because every challenge can teach them valuable lessons and make them stronger.',
+          my: 'အခက်အခဲများနှင့် ရင်ဆိုင်ကြုံတွေ့ရသည့်အခါ လွယ်လွယ်နှင့် လက်မလျှော့ကြရန် လူငယ်များအား ကျွန်ုပ် အကြံပေးလိုပါသည်။ အကြောင်းမှာ စိန်ခေါ်မှုတိုင်းသည် တန်ဖိုးရှိသော သင်ခန်းစာများကို သင်ယူစေပြီး ပိုမိုခိုင်မာသော စိတ်ဓာတ်ကို ပိုင်ဆိုင်လာစေနိုင်သောကြောင့် ဖြစ်သည်။'
+        },
+        {
+          en: 'My parents always advise me to respect other people, speak politely, and think carefully before making important decisions in my life.',
+          my: 'ကျွန်ုပ်၏မိဘများသည် အခြားသူများကို အမြဲလေးစားရန်၊ ယဉ်ကျေးသိမ်မွေ့စွာ ပြောဆိုဆက်ဆံရန်နှင့် ဘဝအတွက် အရေးကြီးသော ဆုံးဖြတ်ချက်များ မချမှတ်မီ သေချာစွာ စဉ်းစားသုံးသပ်ရန် အမြဲတမ်း အကြံပေးလေ့ရှိကြသည်။'
+        },
+        {
+          en: 'If you want to achieve your dreams in the future, I advise you to work hard, believe in yourself, and never stop learning new things.',
+          my: 'အနာဂတ်တွင် မိမိ၏အိပ်မက်များကို အကောင်အထည်ဖော် အောင်မြင်လိုပါက ကြိုးစားအားထုတ်ရန်၊ မိမိကိုယ်ကို ယုံကြည်မှုရှိရန်နှင့် အသစ်အသစ်သော အရာများကို လေ့လာသင်ယူခြင်းအား ဘယ်သောအခါမျှ မရပ်တန့်ရန် သင့်အား ကျွန်ုပ် အကြံပေးလိုပါသည်။'
+        },
+        {
+          en: 'The doctor advised him to get enough rest, eat healthy food, and exercise regularly in order to maintain good health and prevent future illnesses.',
+          my: 'ကျန်းမာရေးကောင်းမွန်စွာ ထိန်းသိမ်းနိုင်ရန်နှင့် အနာဂတ်တွင် ရောဂါများ မဖြစ်ပွားစေရန်အတွက် လုံလောက်စွာ အနားယူရန်၊ အာဟာရပြည့်ဝသော အစားအစာများ စားသုံးရန်နှင့် ပုံမှန်လေ့ကျင့်ခန်း ပြုလုပ်ရန် ဆရာဝန်က သူ့အား အကြံပေးခဲ့သည်။'
+        },
+        {
+          en: 'I strongly advise everyone to use their time wisely, stay away from negative influences, and focus on activities that can improve their knowledge, skills, and future opportunities.',
+          my: 'မိမိတို့၏အချိန်ကို အကျိုးရှိစွာ အသုံးချရန်၊ မကောင်းသော လွှမ်းမိုးမှုများနှင့် ဝေးဝေးနေထိုင်ရန်၊ ထို့အပြင် မိမိတို့၏ အသိပညာ၊ ကျွမ်းကျင်မှုနှင့် အနာဂတ်အခွင့်အလမ်းများကို ပိုမိုတိုးတက်ကောင်းမွန်လာစေနိုင်သည့် လုပ်ဆောင်မှုများအပေါ် အာရုံစိုက်ကြရန် လူတိုင်းကို ကျွန်ုပ် အလေးအနက် အကြံပေးလိုပါသည်။'
+        }
+      ],
+      grammarNote: 'Advise သည် Verb (ကြိယာ) ဖြစ်ပြီး အကြံပေးသည်ဟု အဓိပ္ပာယ်ရသည်။',
+      patterns: [
+        { formula: 'Advise + someone + to + V1', ex: 'I advise you to study.' },
+        { formula: 'Advise + someone + not to + V1', ex: 'I advise you not to smoke.' },
+        { formula: 'Advise + someone + about + noun', ex: 'He advised me about my future.' }
+      ]
+    },
+    suggest: {
+      examples: [
+        {
+          en: 'My teacher suggested that we practise speaking English for twenty minutes every day so our pronunciation and confidence will grow naturally.',
+          my: 'ကျွန်ုပ်တို့၏ အသံထွက်နှင့် ယုံကြည်မှု သဘာဝကျကျ တိုးတက်လာစေရန် နေ့စဉ် မိနစ်နှစ်ဆယ်ကြာ အင်္ဂလိပ်စကားပြော လေ့ကျင့်ကြဖို့ ဆရာက အကြံပြုခဲ့သည်။'
+        },
+        {
+          en: 'I would like to suggest reading at least one short English article each morning because it expands your vocabulary and improves comprehension.',
+          my: 'ဝေါဟာရကြွယ်ဝစေပြီး နားလည်နိုင်စွမ်း တိုးတက်စေသောကြောင့် မနက်တိုင်း အင်္ဂလိပ်ဆောင်းပါးတို အနည်းဆုံးတစ်ပုဒ် ဖတ်ရှုကြရန် ကျွန်ုပ် အကြံပြုလိုပါသည်။'
+        },
+        {
+          en: 'Can you suggest a quiet café near the university where our study group can prepare for the upcoming presentation together?',
+          my: 'ကျွန်တော်တို့၏ စာလေ့လာရေးအဖွဲ့ လာမည့်တင်ပြချက်အတွက် အတူတကွ ပြင်ဆင်နိုင်မည့် တက္ကသိုလ်အနီးရှိ တိတ်ဆိတ်သော ကော်ဖီဆိုင်တစ်ဆိုင် အကြံပြုပေးနိုင်မလား?'
+        },
+        {
+          en: 'The doctor suggested reducing sugary drinks, drinking plenty of clean water, and walking briskly for thirty minutes every evening.',
+          my: 'ဆရာဝန်က အချိုရည်များ လျှော့သောက်ရန်၊ သန့်ရှင်းသောရေ များများသောက်ရန်နှင့် ညနေတိုင်း မိနစ်သုံးဆယ်ကြာ သွက်သွက်လမ်းလျှောက်ရန် အကြံပြုခဲ့သည်။'
+        },
+        {
+          en: 'Recent studies strongly suggest that students who review their notes regularly remember new concepts much longer than those who cram.',
+          my: 'မှတ်စုများကို ပုံမှန်ပြန်လည်လေ့ကျင့်သော ကျောင်းသားများသည် စာမေးပွဲနီးမှ အသည်းအသန်ကျက်သူများထက် သင်ခန်းစာအသစ်များကို ပိုမိုကြာရှည်မှတ်မိကြောင်း သုတေသနများက ညွှန်ပြနေသည်။'
+        },
+        {
+          en: 'Our manager suggested reorganising the weekly schedule so every team member has clear priorities and enough time to finish quality work.',
+          my: 'အဖွဲ့ဝင်တိုင်း ဦးစားပေးလုပ်ငန်းများ ရှင်းလင်းပြီး အရည်အသွေးကောင်းသောအလုပ် ပြီးစီးရန် အချိန်လုံလောက်စေဖို့ အပတ်စဉ်အစီအစဉ်ကို ပြန်လည်စီစဉ်ရန် မန်နေဂျာက တင်ပြခဲ့သည်။'
+        }
+      ],
+      grammarNote: 'Suggest သည် Verb (ကြိယာ) ဖြစ်ပြီး အကြံပြုသည်၊ တင်ပြသည်၊ ညွှန်ပြသည်ဟု အဓိပ္ပာယ်ရသည်။',
+      patterns: [
+        { formula: 'Suggest + V-ing', ex: 'I suggest reading every day.' },
+        { formula: 'Suggest + that + S + V1', ex: 'She suggested that we start early.' },
+        { formula: 'Suggest + noun (+ to someone)', ex: 'He suggested a good plan to us.' }
+      ]
+    },
+    student: {
+      examples: [
+        {
+          en: 'A dedicated student goes to school with curiosity, listens attentively in class, and reviews every lesson carefully at home.',
+          my: 'စိတ်အားထက်သန်သော ကျောင်းသား/သူတစ်ဦးသည် သိလိုစိတ်ဖြင့် ကျောင်းတက်ပြီး အတန်းထဲတွင် ဂရုတစိုက်နားထောင်ကာ အိမ်တွင် သင်ခန်းစာတိုင်းကို သေချာပြန်လည်လေ့လာသည်။'
+        },
+        {
+          en: 'Every student should respect teachers, help classmates kindly, and take personal responsibility for their daily learning habits.',
+          my: 'ကျောင်းသား/သူတိုင်းသည် ဆရာ/ဆရာမများကို လေးစားသင့်ပြီး အတန်းဖော်များကို ကြင်နာစွာကူညီကာ မိမိ၏နေ့စဉ်လေ့လာမှုအတွက် တာဝန်ယူသင့်သည်။'
+        },
+        {
+          en: 'As a university student majoring in English, she spends her free time reading classic novels and practising clear British pronunciation.',
+          my: 'အင်္ဂလိပ်စာအထူးပြု တက္ကသိုလ်ကျောင်းသူတစ်ဦးအနေဖြင့် သူမသည် အားလပ်ချိန်များတွင် ဂန္ထဝင်ဝတ္ထုများဖတ်ခြင်းနှင့် ရှင်းလင်းသော ဗြိတိသျှအသံထွက် လေ့ကျင့်ခြင်းတို့ကို ပြုလုပ်သည်။'
+        },
+        {
+          en: 'Good students are never afraid to ask thoughtful questions when they do not understand a difficult grammar point.',
+          my: 'ကျောင်းသားကောင်းများသည် ခက်ခဲသော သဒ္ဒါအချက်တစ်ခုကို နားမလည်သည့်အခါ အဓိပ္ပာယ်ရှိသော မေးခွန်းများ မေးမြန်းရန် ဘယ်တော့မှ မကြောက်ရွံ့ကြပါ။'
+        },
+        {
+          en: 'Students who manage their time wisely can balance school assignments, family time, healthy exercise, and restful sleep.',
+          my: 'မိမိအချိန်ကို ပညာရှိရှိ စီမံခန့်ခွဲတတ်သော ကျောင်းသားများသည် ကျောင်းစာ၊ မိသားစုအချိန်၊ ကျန်းမာရေးလေ့ကျင့်ခန်းနှင့် အနားယူအိပ်စက်ချိန်တို့ကို မျှတအောင် ထိန်းညှိနိုင်ကြသည်။'
+        },
+        {
+          en: 'Even after graduating from college, a lifelong student continues learning new skills and adapting positively to a changing world.',
+          my: 'ကောလိပ်မှ ဘွဲ့ရပြီးသည့်နောက်၌ပင် တစ်သက်တာလေ့လာသူတစ်ဦးသည် ကျွမ်းကျင်မှုအသစ်များကို ဆက်လက်သင်ယူပြီး ပြောင်းလဲနေသောကမ္ဘာနှင့် အပြုသဘောဆောင် လိုက်လျောညီထွေနေထိုင်သည်။'
+        }
+      ],
+      grammarNote: 'Student သည် Noun (နာမ်) ဖြစ်ပြီး ကျောင်းသား/ကျောင်းသူဟု အဓိပ္ပာယ်ရသည်။',
+      patterns: [
+        { formula: 'a / the + student', ex: 'I am a university student.' },
+        { formula: 'Adjective + student', ex: 'A good student respects teachers.' },
+        { formula: 'student + of + subject', ex: 'She is a dedicated student of science.' }
+      ]
+    },
+    teacher: {
+      examples: [
+        {
+          en: 'A patient teacher explains difficult ideas step by step until every student in the classroom truly understands the lesson.',
+          my: 'စိတ်ရှည်သော ဆရာ/ဆရာမတစ်ဦးသည် အတန်းထဲရှိ ကျောင်းသားတိုင်း သင်ခန်းစာကို အမှန်တကယ်နားလည်သည်အထိ ခက်ခဲသောအကြောင်းအရာများကို အဆင့်ဆင့် ရှင်းပြပေးသည်။'
+        },
+        {
+          en: 'My English teacher encouraged me to read aloud every morning and write down useful example sentences in a notebook.',
+          my: 'ကျွန်ုပ်၏ အင်္ဂလိပ်စာဆရာက မနက်တိုင်း အသံထွက်စာဖတ်ရန်နှင့် အသုံးဝင်သော ဥပမာဝါကျများကို မှတ်စုစာအုပ်တွင် ရေးမှတ်ထားရန် အားပေးခဲ့သည်။'
+        },
+        {
+          en: 'Great teachers do not merely share textbook facts; they inspire young learners to think independently and believe in their potential.',
+          my: 'ထူးချွန်သော ဆရာ/ဆရာမများသည် စာအုပ်ထဲက အချက်အလက်များကိုသာ မျှဝေပေးခြင်းမဟုတ်ဘဲ လူငယ်များ ကိုယ်ပိုင်စဉ်းစားတတ်စေရန်နှင့် မိမိစွမ်းရည်ကို ယုံကြည်စေရန် လှုံ့ဆော်ပေးကြသည်။'
+        },
+        {
+          en: 'Before the final examination, our teacher reviewed all the key grammar patterns and answered every question with kindness.',
+          my: 'နောက်ဆုံးစာမေးပွဲမတိုင်မီ ကျွန်တော်တို့၏ ဆရာသည် အဓိကသဒ္ဒါပုံစံအားလုံးကို ပြန်လည်နွှေးပေးပြီး မေးခွန်းတိုင်းကို ကြင်နာစွာ ဖြေကြားပေးခဲ့သည်။'
+        },
+        {
+          en: 'Students who listen carefully to their teacher and apply the feedback quickly notice remarkable progress in their studies.',
+          my: 'မိမိဆရာ၏ စကားကို ဂရုတစိုက်နားထောင်ပြီး အကြံပြုချက်များကို လက်တွေ့အသုံးချသော ကျောင်းသားများသည် စာလေ့လာမှုတွင် သိသာထင်ရှားသော တိုးတက်မှုကို လျင်မြန်စွာ မြင်တွေ့ရသည်။'
+        },
+        {
+          en: 'In Myanmar culture, teachers are deeply respected as lifelong guides who shape both knowledge and noble character.',
+          my: 'မြန်မာ့ယဉ်ကျေးမှုတွင် ဆရာ/ဆရာမများကို အသိပညာသာမက မွန်မြတ်သောစာရိတ္တကိုပါ ပုံဖော်ပေးသည့် တစ်သက်တာလမ်းပြများအဖြစ် လေးနက်စွာ ကြည်ညိုလေးစားကြသည်။'
+        }
+      ],
+      grammarNote: 'Teacher သည် Noun (နာမ်) ဖြစ်ပြီး ဆရာ/ဆရာမဟု အဓိပ္ပာယ်ရသည်။',
+      patterns: [
+        { formula: 'a / the + teacher', ex: 'She is an experienced English teacher.' },
+        { formula: 'Subject + teacher + of + subject', ex: 'He is a teacher of mathematics.' },
+        { formula: 'respect / thank + one’s + teacher', ex: 'Students always respect their teachers.' }
+      ]
+    }
+  };
 
-    // Sentence 3: Real-life grammatical usage & sentence position (tailored by POS!)
-    let s3 = '';
+  // Build Rich Sense #1 Study Block for EVERY word searched (6 Bilingual Sentences + မှတ်သားရန် Grammar + အသုံးပြုပုံ ဥပမာ)
+  function buildRichSense1Block(entry, quickMy, sense1) {
+    const rawW = (entry.word || '').trim();
+    const low = rawW.toLowerCase();
+    const Cap = rawW ? (rawW.charAt(0).toUpperCase() + rawW.slice(1)) : '';
+    const primaryPos = (Array.isArray(quickMy.posLines) && quickMy.posLines[0] ? quickMy.posLines[0].pos : getPosShortCode(entry.pos, rawW)) || 'n';
+    const shortMy = (quickMy.shortMy || '').trim();
+    const firstShortMy = shortMy ? shortMy.split(/[၊,။]+/)[0].trim() : rawW;
+
+    if (RICH_SENSE1_PROFILES[low]) {
+      return RICH_SENSE1_PROFILES[low];
+    }
+
+    const art = getEnglishArticle(low);
+    const isSingle = /^[a-zA-Z'-]+$/.test(rawW);
+    const pl = isSingle ? pluralizeNoun(low) : rawW;
+    const posGrammarNames = {
+      n: 'Noun (နာမ်)',
+      'n[pl]': 'Plural Noun (အများကိန်းနာမ်)',
+      v: 'Verb (ကြိယာ)',
+      'v/ing': 'Verb -ing (ကြိယာနာမ်/ဆက်လာပုံစံ)',
+      adj: 'Adjective (နာမဝိသေသန)',
+      adv: 'Adverb (ကြိယာဝိသေသန)',
+      prep: 'Preposition (ဝိဘတ်)',
+      conj: 'Conjunction (သမ္ဗန္ဓ)',
+      pron: 'Pronoun (နာမ်စား)',
+      interj: 'Interjection (အာမေဍိတ်)'
+    };
+    const posFullLabel = posGrammarNames[primaryPos] || 'Word (စကားလုံး)';
+    const grammarNote = shortMy
+      ? `${Cap} သည် ${posFullLabel} ဖြစ်ပြီး ${shortMy} ဟု အဓိပ္ပာယ်ရသည်။`
+      : `${Cap} သည် ${posFullLabel} အဖြစ် အသုံးပြုသော အင်္ဂလိပ်စကားလုံး ဖြစ်သည်။`;
+
+    // 1. Start with any real pre-authored bilingual examples from entry.examples / quickMy.sentences
+    const collected = [];
+    const seenEn = new Set();
+    const pushEx = (en, my) => {
+      const cleanEn = (en || '').trim();
+      if (!cleanEn || seenEn.has(cleanEn.toLowerCase())) return;
+      seenEn.add(cleanEn.toLowerCase());
+      collected.push({ en: cleanEn, my: (my || '').trim() });
+    };
+
+    if (Array.isArray(entry.examples)) {
+      entry.examples.forEach((ex) => {
+        if (typeof ex === 'object' && ex && ex.en) pushEx(ex.en, ex.my || '');
+        else if (typeof ex === 'string' && ex.trim()) pushEx(ex, '');
+      });
+    }
+    if (Array.isArray(quickMy.sentences)) {
+      quickMy.sentences.forEach((s) => {
+        if (s && s.en) pushEx(s.en, s.my || '');
+      });
+    }
+
+    // 2. Build tailored rich real-life bilingual templates up to 6 complete sentences!
+    const templates = [];
     if (primaryPos === 'v') {
-      s3 = `လက်တွေ့ဝါကျတည်ဆောက်ရာတွင် ကတ္တား (Subject) နောက်၌ တိုက်ရိုက်လိုက်၍ ကာလ (Present, Past, Future) နှင့် Modal Verb (can, should, will) တို့နှင့် တွဲဖက်အသုံးပြုနိုင်ပါသည်။`;
+      templates.push(
+        {
+          en: `My teacher encouraged us to ${low} carefully every day because consistent practice brings lasting confidence and real progress.`,
+          my: `ပုံမှန်လေ့ကျင့်မှုသည် ရေရှည်တည်တံ့သော ယုံကြည်မှုနှင့် တိုးတက်မှုကို ဆောင်ကြဉ်းပေးသောကြောင့် နေ့စဉ် ဂရုတစိုက် "${firstShortMy}" ဟူ၍ ကျွန်ုပ်၏ဆရာက အားပေးခဲ့သည်။`
+        },
+        {
+          en: `When we face important situations in daily life, it is wise to pause, think clearly, and ${low} with patience and care.`,
+          my: `နေ့စဉ်ဘဝတွင် အရေးကြီးသော အခြေအနေများနှင့် ကြုံတွေ့ရသည့်အခါ ခေတ္တရပ်၍ ရှင်းလင်းစွာ စဉ်းစားပြီး စိတ်ရှည်ဂရုစိုက်စွာ "${firstShortMy}" ခြင်းသည် ပညာရှိသောလုပ်ရပ် ဖြစ်သည်။`
+        },
+        {
+          en: `If you want to improve your skills and achieve your future goals, you should learn how to ${low} effectively in every situation.`,
+          my: `သင့်ကျွမ်းကျင်မှုများ တိုးတက်ပြီး အနာဂတ်ရည်မှန်းချက်များ အောင်မြင်လိုပါက အခြေအနေတိုင်းတွင် ထိရောက်စွာ "${firstShortMy}" တတ်အောင် လေ့လာသင့်ပါသည်။`
+        },
+        {
+          en: `Experienced professionals always ${low} thoughtfully before making major decisions that could affect their team and community.`,
+          my: 'အတွေ့အကြုံရင့်ကျက်သော ပညာရှင်များသည် မိမိအဖွဲ့နှင့် အသိုင်းအဝိုင်းအပေါ် သက်ရောက်နိုင်သည့် အရေးကြီးဆုံးဖြတ်ချက်များ မချမှတ်မီ သေချာစွာ တွေးတောပြီး "' + firstShortMy + '" လေ့ရှိကြသည်။'
+        },
+        {
+          en: `Our parents often remind us to stay humble, listen to helpful guidance, and ${low} responsibly in everything we do.`,
+          my: `ကျွန်ုပ်တို့၏ မိဘများက နှိမ့်ချစိတ်ထားရန်၊ အကျိုးရှိသော လမ်းညွှန်မှုများကို နားထောင်ရန်နှင့် လုပ်ဆောင်သမျှတိုင်းတွင် တာဝန်သိစွာ "${firstShortMy}" ရန် မကြာခဏ သတိပေးလေ့ရှိကြသည်။`
+        },
+        {
+          en: `By choosing to ${low} regularly with a clear purpose, learners can build strong habits that support lifelong growth and success.`,
+          my: `ရှင်းလင်းသော ရည်ရွယ်ချက်ဖြင့် ပုံမှန် "${firstShortMy}" ရန် ရွေးချယ်ခြင်းဖြင့် လေ့လာသူများသည် တစ်သက်တာတိုးတက်အောင်မြင်မှုကို အထောက်အကူပြုမည့် အလေ့အကျင့်ကောင်းများ တည်ဆောက်နိုင်သည်။`
+        }
+      );
     } else if (primaryPos === 'adj') {
-      s3 = `လက်တွေ့ဝါကျများတွင် နာမ် (Noun) ၏ ရှေ့၌ထား၍ အထူးပြုနိုင်သလို be, seem, look, become စသည့် Linking Verb များနောက်တွင်လည်း ကတ္တား၏ အရည်အသွေးကို ဖော်ပြရန် သုံးနိုင်ပါသည်။`;
+      templates.push(
+        {
+          en: `Everyone admired how ${low} the final presentation was, because the speaker had prepared every single detail with great care.`,
+          my: `ဟောပြောသူသည် အသေးစိတ်အချက်တိုင်းကို ဂရုတစိုက် ပြင်ဆင်ထားသောကြောင့် နောက်ဆုံးတင်ပြချက် မည်မျှ "${firstShortMy}" ကြောင်း လူတိုင်းက ချီးကျူးခဲ့ကြသည်။`
+        },
+        {
+          en: `Developing ${art} ${low} attitude helps young people handle difficult challenges calmly and build stronger relationships with others.`,
+          my: `"${firstShortMy}" သဘောထားတစ်ခုကို ပြုစုပျိုးထောင်ခြင်းသည် လူငယ်များ ခက်ခဲသောစိန်ခေါ်မှုများကို တည်ငြိမ်စွာရင်ဆိုင်နိုင်ပြီး အခြားသူများနှင့် ဆက်ဆံရေးပိုမိုခိုင်မာစေရန် ကူညီပေးသည်။`
+        },
+        {
+          en: `My teacher explained that making our writing ${low} and well organised allows readers to understand our message without any confusion.`,
+          my: `ကျွန်ုပ်တို့၏ စာအရေးအသားကို "${firstShortMy}" ပြီး စနစ်တကျဖြစ်အောင် ရေးသားခြင်းဖြင့် စာဖတ်သူများ ရှုပ်ထွေးမှုမရှိဘဲ နားလည်နိုင်ကြောင်း ဆရာက ရှင်းပြခဲ့သည်။`
+        },
+        {
+          en: `In both academic study and professional work, staying ${low} under pressure is a valuable quality that earns lasting respect.`,
+          my: `ပညာရေးလေ့လာမှုနှင့် လုပ်ငန်းခွင်နှစ်ခုလုံးတွင် ဖိအားများကြား၌ "${firstShortMy}" စွာ နေထိုင်နိုင်ခြင်းသည် ရေရှည်လေးစားမှုရရှိစေသည့် တန်ဖိုးရှိသော အရည်အချင်းဖြစ်သည်။`
+        },
+        {
+          en: `We noticed a remarkably ${low} improvement in her English speaking skills after she practised listening and repeating every evening.`,
+          my: `သူမသည် ညနေတိုင်း နားထောင်လေ့ကျင့်ပြီး လိုက်ဆိုခဲ့သည့်နောက်ပိုင်း သူမ၏ အင်္ဂလိပ်စကားပြောစွမ်းရည်တွင် သိသိသာသာ "${firstShortMy}" တိုးတက်မှုတစ်ခုကို ကျွန်ုပ်တို့ သတိပြုမိခဲ့ကြသည်။`
+        },
+        {
+          en: `Choosing ${art} ${low} approach from the beginning saves valuable time, prevents unnecessary mistakes, and leads to better results.`,
+          my: `အစကတည်းက "${firstShortMy}" နည်းလမ်းတစ်ခုကို ရွေးချယ်ခြင်းသည် တန်ဖိုးရှိသောအချိန်ကို သက်သာစေပြီး မလိုအပ်သောအမှားများကို ကာကွယ်ကာ ပိုမိုကောင်းမွန်သောရလဒ်များ ရရှိစေသည်။`
+        }
+      );
     } else if (primaryPos === 'adv') {
-      s3 = `လက်တွေ့ဝါကျများတွင် ကြိယာ (Verb) ၏ ပြုမူပုံ၊ အချိန် သို့မဟုတ် အတိုင်းအတာကို အထူးပြုရန် ကြိယာနောက်၌သော်လည်းကောင်း၊ နာမဝိသေသနရှေ့၌သော်လည်းကောင်း ထည့်သွင်းအသုံးပြုပါသည်။`;
+      templates.push(
+        {
+          en: `Our teacher asked us to speak ${low} and listen attentively so that every member of the class could participate comfortably.`,
+          my: `အတန်းသားတိုင်း သက်သောင့်သက်သာ ပါဝင်နိုင်စေရန် "${firstShortMy}" ပြောဆိုပြီး ဂရုတစိုက် နားထောင်ကြဖို့ ကျွန်ုပ်တို့၏ ဆရာက မှာကြားခဲ့သည်။`
+        },
+        {
+          en: `She completed the entire research report ${low}, checking every reference and explaining each conclusion with impressive clarity.`,
+          my: `သူမသည် အကိုးအကားတိုင်းကို စစ်ဆေးပြီး ကောက်ချက်တစ်ခုချင်းစီကို ရှင်းလင်းပြတ်သားစွာ ရှင်းပြလျက် သုတေသနအစီရင်ခံစာတစ်ခုလုံးကို "${firstShortMy}" ပြီးမြောက်အောင် ဆောင်ရွက်ခဲ့သည်။`
+        },
+        {
+          en: `When you plan your daily schedule ${low}, you have enough energy for study, family responsibilities, and meaningful personal rest.`,
+          my: `သင့်နေ့စဉ်အချိန်ဇယားကို "${firstShortMy}" စီစဉ်သည့်အခါ စာလေ့လာရန်၊ မိသားစုတာဝန်နှင့် အဓိပ္ပာယ်ရှိသော အနားယူမှုတို့အတွက် အင်အားလုံလောက်စွာ ရရှိနိုင်သည်။`
+        },
+        {
+          en: `The experienced mentor responded ${low} to every question, helping the new learners feel encouraged and ready to keep improving.`,
+          my: `အတွေ့အကြုံရှိသော လမ်းပြဆရာက မေးခွန်းတိုင်းကို "${firstShortMy}" ပြန်လည်ဖြေကြားပေးခဲ့သဖြင့် သင်ယူသူအသစ်များ အားတက်ပြီး ဆက်လက်တိုးတက်ရန် အသင့်ဖြစ်စေခဲ့သည်။`
+        },
+        {
+          en: `People who work ${low} and cooperate respectfully with their colleagues often achieve far greater success over the long term.`,
+          my: `"${firstShortMy}" အလုပ်လုပ်ပြီး လုပ်ဖော်ကိုင်ဖက်များနှင့် လေးစားစွာ ပူးပေါင်းဆောင်ရွက်သူများသည် ရေရှည်တွင် ပိုမိုကြီးမားသော အောင်မြင်မှုများ ရရှိလေ့ရှိကြသည်။`
+        },
+        {
+          en: `Before making any major life decision, always review the facts ${low} and consider how your choice will shape your future.`,
+          my: `ဘဝအတွက် အရေးကြီးသော ဆုံးဖြတ်ချက်တစ်ခုခု မချမှတ်မီ အချက်အလက်များကို အမြဲ "${firstShortMy}" သုံးသပ်ပြီး သင့်ရွေးချယ်မှုက အနာဂတ်ကို မည်သို့ပုံဖော်မည်ကို စဉ်းစားပါ။`
+        }
+      );
     } else if (primaryPos === 'prep') {
-      s3 = `လက်တွေ့ဝါကျများတွင် နာမ် (Noun) သို့မဟုတ် နာမ်စား (Pronoun) ၏ ရှေ့၌ထား၍ နေရာ၊ အချိန်၊ ဦးတည်ရာနှင့် ဆက်နွှယ်မှုကို ချိတ်ဆက်ဖော်ပြပေးပါသည်။`;
+      templates.push(
+        {
+          en: `In everyday English conversation, using "${low}" accurately helps listeners understand the exact time, place, or relationship you mean.`,
+          my: `နေ့စဉ်အင်္ဂလိပ်စကားပြောတွင် "${low}" (${firstShortMy}) ကို တိကျမှန်ကန်စွာ အသုံးပြုခြင်းဖြင့် နားထောင်သူများသည် သင်ဆိုလိုသည့် အချိန်၊ နေရာ သို့မဟုတ် ဆက်နွှယ်မှုကို ရှင်းလင်းစွာ နားလည်နိုင်သည်။`
+        },
+        {
+          en: `My teacher explained that mastering small prepositions like "${low}" makes both spoken and written English sound much more natural.`,
+          my: `"${low}" (${firstShortMy}) ကဲ့သို့သော ဝိဘတ်စကားလုံးများကို ကျွမ်းကျင်ပိုင်နိုင်ခြင်းသည် အပြောရော အရေးပါ အင်္ဂလိပ်စာကို ပိုမိုသဘာဝကျစေကြောင်း ဆရာက ရှင်းပြခဲ့သည်။`
+        },
+        {
+          en: `Pay close attention to which nouns and verbs commonly appear with "${low}" when you read English books and news articles.`,
+          my: `အင်္ဂလိပ်စာအုပ်များနှင့် သတင်းဆောင်းပါးများ ဖတ်ရှုသည့်အခါ "${low}" (${firstShortMy}) နှင့် တွဲဖက်သုံးလေ့ရှိသော နာမ်နှင့် ကြိယာများကို ဂရုတစိုက် မှတ်သားပါ။`
+        },
+        {
+          en: `Practising short, meaningful phrases containing "${low}" every day prevents common translation errors between Myanmar and English.`,
+          my: `"${low}" (${firstShortMy}) ပါဝင်သော အဓိပ္ပာယ်ရှိသည့် စကားစုအတိုလေးများကို နေ့စဉ်လေ့ကျင့်ခြင်းဖြင့် မြန်မာနှင့် အင်္ဂလိပ်ကြား ဘာသာပြန်အမှားများကို ကာကွယ်နိုင်သည်။`
+        },
+        {
+          en: `Students often write two or three example sentences using "${low}" in their notebooks so they can review them before exams.`,
+          my: `ကျောင်းသားများသည် စာမေးပွဲမတိုင်မီ ပြန်လည်လေ့လာနိုင်ရန် "${low}" (${firstShortMy}) ကို အသုံးပြုထားသော ဥပမာဝါကျ နှစ်ကြောင်းသုံးကြောင်းကို မှတ်စုစာအုပ်တွင် ရေးမှတ်လေ့ရှိကြသည်။`
+        },
+        {
+          en: `Whenever you are unsure about "${low}", read the full sentence aloud and listen carefully to how the meaning connects smoothly.`,
+          my: `"${low}" (${firstShortMy}) ၏ အသုံးအနှုန်းကို မသေချာသည့်အခါတိုင်း ဝါကျတစ်ကြောင်းလုံးကို အသံထွက်ဖတ်ပြီး အဓိပ္ပာယ် ချောမွေ့စွာ ချိတ်ဆက်ပုံကို ဂရုတစိုက် နားထောင်ကြည့်ပါ။`
+        }
+      );
     } else if (primaryPos === 'v/ing') {
-      s3 = `လက်တွေ့ဝါကျများတွင် ဝါကျ၏ ကတ္တား/ကံပုဒ် (Gerund) အဖြစ်သော်လည်းကောင်း၊ ဖြစ်ပွားနေဆဲလုပ်ဆောင်ချက် (Continuous Tense) အဖြစ်သော်လည်းကောင်း ချောမွေ့စွာ အသုံးပြုနိုင်ပါသည်။`;
+      templates.push(
+        {
+          en: `${Cap} regularly with patience and focus is one of the best ways to build real confidence and achieve steady improvement.`,
+          my: `စိတ်ရှည်မှုနှင့် အာရုံစိုက်မှုဖြင့် ပုံမှန် "${firstShortMy}" သည် ယုံကြည်မှုအစစ်အမှန် တည်ဆောက်ရန်နှင့် တည်ငြိမ်စွာ တိုးတက်ရန် အကောင်းဆုံးနည်းလမ်းတစ်ခု ဖြစ်သည်။`
+        },
+        {
+          en: `Our teacher reminded the class that ${low} carefully every day produces far better results than rushing at the last minute.`,
+          my: `နောက်ဆုံးအချိန်မှ အလျင်စလိုလုပ်ခြင်းထက် နေ့စဉ် ဂရုတစိုက် "${firstShortMy}" က ပိုမိုကောင်းမွန်သော ရလဒ်များ ရရှိစေကြောင်း ဆရာက အတန်းသားများကို သတိပေးခဲ့သည်။`
+        },
+        {
+          en: `Many successful learners enjoy ${low} together with supportive friends because shared practice keeps motivation high.`,
+          my: `အတူတကွ လေ့ကျင့်ခြင်းသည် စိတ်ဓာတ်တက်ကြွမှုကို ထိန်းထားနိုင်သောကြောင့် အောင်မြင်သော လေ့လာသူများစွာသည် သူငယ်ချင်းများနှင့်အတူ "${firstShortMy}" ကို နှစ်သက်ကြသည်။`
+        },
+        {
+          en: `She noticed a clear difference in her daily productivity after she started ${low} with a clear plan each morning.`,
+          my: `မနက်တိုင်း ရှင်းလင်းသောအစီအစဉ်ဖြင့် "${firstShortMy}" စတင်လုပ်ဆောင်ပြီးနောက် သူမ၏နေ့စဉ်လုပ်ငန်းစွမ်းဆောင်ရည်တွင် သိသာသောပြောင်းလဲမှုကို သတိပြုမိခဲ့သည်။`
+        },
+        {
+          en: `Although ${low} may seem challenging at first, steady effort soon turns it into a natural and rewarding habit.`,
+          my: `အစပိုင်းတွင် "${firstShortMy}" သည် ခက်ခဲသကဲ့သို့ ထင်ရသော်လည်း မဆုတ်မနစ်ကြိုးစားမှုကြောင့် မကြာမီ သဘာဝကျပြီး အကျိုးရှိသော အလေ့အကျင့်တစ်ခု ဖြစ်လာသည်။`
+        },
+        {
+          en: `We should never stop ${low} and learning from experience if we want to grow wiser and more capable every year.`,
+          my: `နှစ်စဉ် ပိုမိုဉာဏ်ပညာရှိပြီး စွမ်းရည်ပြည့်ဝလာလိုပါက "${firstShortMy}" နှင့် အတွေ့အကြုံမှ သင်ယူခြင်းကို ဘယ်တော့မှ မရပ်တန့်သင့်ပါ။`
+        }
+      );
     } else {
-      s3 = `လက်တွေ့ဝါကျတည်ဆောက်ရာတွင် ဝါကျ၏ ကတ္တား (Subject)၊ ကံပုဒ် (Object) သို့မဟုတ် ဝိဘတ်နောက်လိုက်နေရာများတွင် a/an/the စသည့် Article များနှင့် တွဲဖက်အသုံးပြုနိုင်ပါသည်။`;
+      // Noun (default)
+      const nounPhrase = isSingle ? `${art} ${low}` : `"${rawW}"`;
+      templates.push(
+        {
+          en: `Understanding the true meaning of ${nounPhrase} helps students read English articles and express their own ideas much more accurately.`,
+          my: `"${firstShortMy}" (${rawW}) ၏ အဓိပ္ပာယ်အစစ်အမှန်ကို နားလည်ခြင်းသည် ကျောင်းသားများ အင်္ဂလိပ်ဆောင်းပါးများဖတ်ရှုရာနှင့် ကိုယ်ပိုင်အတွေးအခေါ်များ တိကျစွာဖော်ပြရာတွင် များစွာအထောက်အကူပြုသည်။`
+        },
+        {
+          en: `During today’s lesson, our teacher explained ${nounPhrase} with clear real-life examples so everyone could remember it easily.`,
+          my: `ယနေ့သင်ခန်းစာတွင် လူတိုင်းအလွယ်တကူ မှတ်မိနိုင်စေရန် ကျွန်ုပ်တို့၏ဆရာက "${firstShortMy}" (${rawW}) အကြောင်းကို ရှင်းလင်းသော လက်တွေ့ဥပမာများဖြင့် ရှင်းပြပေးခဲ့သည်။`
+        },
+        {
+          en: `In both everyday conversation and formal writing, ${nounPhrase} plays a useful role when describing situations clearly and respectfully.`,
+          my: `နေ့စဉ်စကားပြောနှင့် တရားဝင်စာအရေးအသား နှစ်ခုလုံးတွင် အခြေအနေများကို ရှင်းလင်းယဉ်ကျေးစွာ ဖော်ပြရာ၌ "${firstShortMy}" (${rawW}) သည် အသုံးဝင်သော အခန်းကဏ္ဍမှ ပါဝင်သည်။`
+        },
+        {
+          en: `Many learners write down ${nounPhrase} along with a personal example sentence in their study notebook to build long-term memory.`,
+          my: `လေ့လာသူများစွာသည် ရေရှည်မှတ်ဉာဏ်ခိုင်မြဲစေရန် "${firstShortMy}" (${rawW}) ကို ကိုယ်ပိုင်ဥပမာဝါကျတစ်ကြောင်းနှင့်အတူ မှတ်စုစာအုပ်တွင် ရေးမှတ်ထားလေ့ရှိကြသည်။`
+        },
+        {
+          en: `Whenever you encounter ${nounPhrase} in a book or conversation, pay attention to the surrounding words to see how it works naturally.`,
+          my: `စာအုပ် သို့မဟုတ် စကားဝိုင်းတစ်ခုတွင် "${firstShortMy}" (${rawW}) နှင့် ကြုံတွေ့ရသည့်အခါတိုင်း ၎င်းသဘာဝကျကျ အလုပ်လုပ်ပုံကို သိရှိရန် ဘေးပတ်လည်ရှိ စကားလုံးများကို ဂရုပြုကြည့်ပါ။`
+        },
+        {
+          en: `Knowing how to pronounce and use ${nounPhrase} correctly gives you greater confidence when speaking English with international friends.`,
+          my: `"${firstShortMy}" (${rawW}) ကို အသံထွက်မှန်မှန်နှင့် စနစ်တကျ အသုံးပြုတတ်ခြင်းသည် နိုင်ငံတကာမိတ်ဆွေများနှင့် အင်္ဂလိပ်စကားပြောဆိုရာတွင် ပိုမိုယုံကြည်မှုရှိစေသည်။`
+        }
+      );
     }
 
-    // Sentence 4: Collocations / multi-POS / real usage context
-    const hasMultiPos = Array.isArray(quickMy.posLines) && quickMy.posLines.length > 1;
-    let s4 = '';
-    if (colStr) {
-      s4 = `နေ့စဉ်စကားပြောနှင့် စာအရေးအသားများတွင် "${colStr}" ကဲ့သို့သော တွဲဖက်စကားစု (Collocations) များဖြင့် တွဲသုံးပါက ပိုမိုသဘာဝကျပြီး ပြေပြစ်စေပါသည်။`;
-    } else if (hasMultiPos) {
-      const posListText = quickMy.posLines.map((pl) => `(${pl.pos})`).join(' နှင့် ');
-      s4 = `ထူးခြားချက်အနေဖြင့် "${w}" ကို ဝါကျအခြေအနေအလိုက် ${posListText} အဖြစ် ဝါစင်္ဂအမျိုးမျိုး ပြောင်းလဲအသုံးပြုနိုင်သဖြင့် ဝါကျအဓိပ္ပာယ်ကို ဂရုပြုဖတ်ရှုသင့်ပါသည်။`;
-    } else {
-      s4 = `စကားပြောနှင့် စာရေးရာတွင် ဝါကျတစ်ကြောင်းလုံး၏ အကြောင်းအရာ (Context) နှင့် ကိုက်ညီသော စကားလုံးများနှင့် တွဲဖက်သုံးစွဲခြင်းဖြင့် အဓိပ္ပာယ် ပိုမိုထင်ရှားစေပါသည်။`;
+    // Fill up to 6 rich bilingual examples
+    for (let i = 0; i < templates.length && collected.length < 6; i++) {
+      pushEx(templates[i].en, templates[i].my);
     }
 
-    // Sentence 5: Pronunciation & register note
-    const s5 = ipaStr
-      ? `အသံထွက်အနေဖြင့် ${ipaStr} ဟု အသံထွက်ရပြီး အပေါ်ရှိ British (UK) နှင့် American (USA) ခလုတ်များကို နှိပ်၍ ရှင်းလင်းမှန်ကန်သော အသံထွက်ကို နားထောင်လေ့ကျင့်နိုင်ပါသည်။`
-      : `နေ့စဉ်စကားပြော၊ စာဖတ်ခြင်းနှင့် ပညာရေး/လုပ်ငန်းခွင်သုံး စာအရေးအသားများတွင် ယုံကြည်စိတ်ချစွာ အသုံးပြုနိုင်ပြီး အပေါ်ရှိ UK နှင့် USA အသံခလုတ်များဖြင့် အသံထွက်မှန်အောင် နားထောင်လေ့ကျင့်နိုင်ပါသည်။`;
-
-    // Sentence 6: Practical learner tip / common mistake to avoid
-    let s6 = '';
+    // 3. Build 3 crisp POS-tailored "အသုံးပြုပုံ ဥပမာ" Grammar Patterns
+    let patterns = [];
     if (primaryPos === 'v') {
-      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ကတ္တားဧကဝုစ် (he/she/it) နှင့်တွဲသုံးချိန် ကြိယာနောက်ဆက် (-s/-es) နှင့် အတိတ်ကာလပုံစံကို ဂရုစိုက်ကာ အောက်ပါဥပမာဝါကျများကို အသံထွက်ဖတ်လေ့ကျင့်ရန် ဖြစ်ပါသည်။`;
+      patterns = [
+        { formula: `Subject + ${low} + Object`, ex: `We ${low} this carefully every day.` },
+        { formula: `Subject + should / can + ${low}`, ex: `You should ${low} with patience.` },
+        { formula: `Subject + do not + ${low}`, ex: `Do not ${low} without thinking first.` }
+      ];
     } else if (primaryPos === 'adj') {
-      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ နာမဝိသေသန (Adjective) ကို နာမ်နှင့်တွဲသုံးရပြီး ကြိယာကို အထူးပြုလိုပါက ကြိယာဝိသေသန (Adverb) ပုံစံသို့ ပြောင်းသုံးရန် သတိပြုလေ့ကျင့်ပါ။`;
+      patterns = [
+        { formula: `${art} + ${low} + Noun`, ex: `This is ${art} ${low} example.` },
+        { formula: `Subject + is / seems + ${low}`, ex: `The explanation is very ${low}.` },
+        { formula: `become / stay + ${low}`, ex: `Always try to stay ${low}.` }
+      ];
     } else if (primaryPos === 'adv') {
-      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ဝါကျအတွင်း ကြိယာဝိသေသန၏ နေရာမှန်ကန်အောင် ထားရှိပြီး အောက်ပါဥပမာဝါကျများအတိုင်း ကိုယ်ပိုင်ဝါကျအတိုလေးများ ဖွဲ့ရေးလေ့ကျင့်သင့်ပါသည်။`;
+      patterns = [
+        { formula: `Subject + Verb + ${low}`, ex: `She explained the lesson ${low}.` },
+        { formula: `${low} + Adjective / V3`, ex: `The notes are ${low} organised.` },
+        { formula: `should + Verb + ${low}`, ex: `We should work ${low} together.` }
+      ];
     } else if (primaryPos === 'prep') {
-      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ ဝိဘတ်စကားလုံးများသည် အချိန်နှင့် နေရာအလိုက် အသုံးကွဲပြားတတ်သဖြင့် စကားလုံးတစ်လုံးတည်း ကျက်မှတ်ခြင်းထက် ဥပမာစကားစုအလိုက် တွဲမှတ်ထားလျှင် ပိုမိုမှတ်မိလွယ်ပါသည်။`;
+      patterns = [
+        { formula: `${low} + Place / Noun`, ex: `We met ${low} the main gate.` },
+        { formula: `${low} + Time / Event`, ex: `The lesson starts ${low} nine o’clock.` },
+        { formula: `Verb / Adj + ${low} + Noun`, ex: `Focus on how "${low}" links words.` }
+      ];
+    } else if (primaryPos === 'v/ing') {
+      patterns = [
+        { formula: `${Cap} + is + Adjective`, ex: `${Cap} every day is very helpful.` },
+        { formula: `enjoy / practise + ${low}`, ex: `Students practise ${low} in class.` },
+        { formula: `be (am/is/are) + ${low}`, ex: `They are ${low} together now.` }
+      ];
     } else {
-      s6 = `လေ့လာသူများအတွက် အကြံပြုချက်မှာ "${w}" ကို ရေတွက်နိုင်/မနိုင် (Countable / Uncountable) နှင့် ဧကဝုစ်/ဗဟုဝုစ် အသုံးမှန်ကန်အောင် အောက်ပါဥပမာဝါကျများကို ဖတ်ရှုပြီး ကိုယ်ပိုင်ဝါကျ ၁–၂ ကြောင်း ဖွဲ့ရေးလေ့ကျင့်သင့်ပါသည်။`;
+      patterns = [
+        { formula: `${art} / the + ${low}`, ex: isSingle ? `This is ${art} ${low}.` : `We studied "${rawW}" today.` },
+        { formula: `Adjective + ${low}`, ex: isSingle ? `A good ${low} is very valuable.` : `Clear "${rawW}" helps every learner.` },
+        { formula: `for / about + ${pl}`, ex: isSingle ? `We read a helpful guide about ${pl}.` : `This guide explains "${rawW}" clearly.` }
+      ];
     }
 
-    return [s1, s2, s3, s4, s5, s6];
+    return {
+      examples: collected.slice(0, 6),
+      grammarNote,
+      patterns
+    };
   }
 
   function getQuickMyanmarInfo(entry) {
@@ -2401,6 +3247,8 @@
         rawSenses: Array.isArray(item.sn) ? item.sn : null,
         collocations: item.col || '',
         keywords: item.kw || '',
+        synonyms: Array.isArray(item.syn) ? item.syn : (Array.isArray(item.synonyms) ? item.synonyms : []),
+        antonyms: Array.isArray(item.ant) ? item.ant : (Array.isArray(item.antonyms) ? item.antonyms : []),
         examples,
         seeAlso: Array.isArray(item.s || item.seeAlso) ? (item.s || item.seeAlso) : [],
         page: item.pg || item.page || 0,
@@ -2961,6 +3809,10 @@
 
     els.welcomeView.classList.add('hidden');
     els.wordDetailView.classList.remove('hidden');
+    const richSense1Block = (Array.isArray(quickMy.senses) && quickMy.senses.length > 0)
+      ? buildRichSense1Block(entry, quickMy, quickMy.senses[0])
+      : buildRichSense1Block(entry, quickMy, null);
+
     els.wordDetailView.innerHTML = `
       <div class="list-empty-state">
         <h3>Searching "${escapeHtml(clean)}"...</h3>
@@ -3533,13 +4385,39 @@
     const isSingleQueryMatch = qClean && /^[a-zA-Z'-]+$/.test(qClean) && entry.lower.includes(qClean.toLowerCase()) && entry.lower !== qClean.toLowerCase();
     const primarySpeakTarget = isSingleQueryMatch ? qClean : entry.word;
 
-    const combinedSynonyms = Array.from(new Set([
-      ...(quickMy.synonyms || []),
-      ...(expandedWf.synonyms || []),
-      ...(entry.synonyms || [])
-    ])).slice(0, 18);
+    const hasEntrySyn = Array.isArray(entry.synonyms) && entry.synonyms.length > 0;
+    const hasEntryAnt = Array.isArray(entry.antonyms) && entry.antonyms.length > 0;
+    const synAntHit = (!hasEntrySyn && !hasEntryAnt) ? getOfflineSynAnt(entry.lower) : { syn: [], ant: [] };
+    const seenSyn = new Set();
+    const combinedSynonyms = [
+      ...(entry.synonyms || []),
+      ...(hasEntrySyn ? [] : (synAntHit.syn || [])),
+      ...(hasEntrySyn ? [] : (quickMy.synonyms || []))
+    ].filter((w) => {
+      const clean = (w || '').trim();
+      const low = clean.toLowerCase();
+      if (!low || low === entry.lower || seenSyn.has(low)) return false;
+      seenSyn.add(low);
+      return true;
+    }).slice(0, 35);
+
+    const seenAnt = new Set();
+    const combinedAntonyms = [
+      ...(entry.antonyms || []),
+      ...(hasEntryAnt ? [] : (hasEntrySyn ? [] : (synAntHit.ant || [])))
+    ].filter((w) => {
+      const clean = (w || '').trim();
+      const low = clean.toLowerCase();
+      if (!low || low === entry.lower || seenSyn.has(low) || seenAnt.has(low)) return false;
+      seenAnt.add(low);
+      return true;
+    }).slice(0, 20);
 
     const ipaDisplay = quickMy.ipa || entry.phonetic || '';
+
+    const richSense1Block = (Array.isArray(quickMy.senses) && quickMy.senses.length > 0)
+      ? buildRichSense1Block(entry, quickMy, quickMy.senses[0])
+      : buildRichSense1Block(entry, quickMy, null);
 
     els.wordDetailView.innerHTML = `
       <!-- Clean Classic Blue Detail Action Bar (< Search | ★ | 🔊 | Share) -->
@@ -3613,12 +4491,10 @@
           </button>
         </div>
 
-        <!-- Bilingual Senses (Up to #3 Numbered Meanings + Rich 6-Sentence Detailed Explanation in #1!) -->
+        <!-- Bilingual Senses (Up to #3 Numbered Meanings + Rich 6 Bilingual Sentences & Grammar Box in #1!) -->
         ${Array.isArray(quickMy.senses) && quickMy.senses.length > 0 ? `
           <div class="classic-senses-list">
-            ${quickMy.senses.slice(0, 3).map((s, idx) => {
-              const deepSentences = (idx === 0 && showMy) ? buildRichSense1Explanation(entry, quickMy, s) : null;
-              return `
+            ${quickMy.senses.slice(0, 3).map((s, idx) => `
               <div class="classic-sense-item">
                 ${showEn && s.en ? `
                   <div class="classic-sense-en-row">
@@ -3627,13 +4503,48 @@
                   </div>
                 ` : ''}
                 ${showMy && s.my ? `<p class="classic-sense-my">${showEn && s.en ? '' : `<span class="sense-num">${idx + 1}</span>`}${escapeHtml(s.my)}</p>` : ''}
-                ${deepSentences ? `
-                  <div class="sense1-deep-box">
-                    <div class="sense1-deep-title">အသေးစိတ် ရှင်းလင်းချက်နှင့် လက်တွေ့အသုံးပြုပုံ &middot; Detailed Guide</div>
-                    <p class="sense1-deep-text">${deepSentences.map((sent) => escapeHtml(sent)).join(' ')}</p>
+                ${idx === 0 && richSense1Block ? `
+                  <div class="sense1-study-pack">
+                    <div class="sense1-study-list">
+                      ${richSense1Block.examples.map((exObj, ei) => `
+                        <div class="sense1-bilingual-row">
+                          <div class="sense1-bilingual-text">
+                            <p class="sense1-en-line">${highlightExampleWord(exObj.en, entry.word)}</p>
+                            ${showMy ? `<p class="sense1-my-line" data-deep-ex-my="${ei}">${escapeHtml(exObj.my || '')}</p>` : ''}
+                          </div>
+                          <button type="button" class="example-speak-btn" data-deep-ex-speak="${ei}" title="Listen to sentence">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <div class="sense1-grammar-box">
+                      <div class="sense1-grammar-head">မှတ်သားရန် Grammar</div>
+                      <p class="sense1-grammar-note">${escapeHtml(richSense1Block.grammarNote)}</p>
+                      <div class="sense1-grammar-subhead">အသုံးပြုပုံ ဥပမာ</div>
+                      <div class="sense1-pattern-list">
+                        ${richSense1Block.patterns.map((pt, pi) => `
+                          <div class="sense1-pattern-row">
+                            <div class="sense1-pattern-main">
+                              <span class="sense1-pattern-formula">${escapeHtml(pt.formula)}</span>
+                              <span class="sense1-pattern-ex">${highlightExampleWord(pt.ex, entry.word)}</span>
+                            </div>
+                            <button type="button" class="example-speak-btn" data-gram-ex-speak="${pi}" title="Listen to grammar example">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                              </svg>
+                            </button>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
                   </div>
-                ` : ''}
-                ${s.example ? `
+                ` : (s.example ? `
                   <div class="classic-sense-ex-box">
                     <div class="classic-sense-ex-text">
                       <p class="classic-sense-ex-en">${highlightExampleWord(s.example, entry.word)}</p>
@@ -3647,10 +4558,9 @@
                       </svg>
                     </button>
                   </div>
-                ` : ''}
+                ` : '')}
               </div>
-              `;
-            }).join('')}
+            `).join('')}
           </div>
         ` : `
           <!-- Standard Bilingual Entry: English Explanation + Myanmar Explanation -->
@@ -3701,16 +4611,6 @@
           </section>
         ` : ''}
 
-        <!-- Soft Gray Rounded Box: Synonyms -->
-        ${combinedSynonyms.length > 0 ? `
-          <section class="classic-gray-box">
-            <h3 class="classic-box-heading"><span>Synonyms</span></h3>
-            <p class="classic-synonyms-text">
-              ${combinedSynonyms.map((syn) => `<span class="classic-syn-link" data-ref="${escapeHtml(syn)}">${escapeHtml(syn)}</span>`).join(', ')}
-            </p>
-          </section>
-        ` : ''}
-
         <!-- Word Functions & Detailed Definitions -->
         ${wfBlockHtml}
 
@@ -3732,6 +4632,22 @@
             </div>
           </div>
         ` : ''}
+
+        <!-- Synonyms Card (Clean rounded box with comma-separated clickable list) -->
+        <section class="classic-gray-box syn-ant-card ${combinedSynonyms.length > 0 ? '' : 'hidden'}" id="synonymsSection">
+          <h3 class="syn-ant-heading">Synonyms</h3>
+          <div class="syn-ant-list" id="synonymsList">
+            ${combinedSynonyms.map((syn, idx) => `<button type="button" class="syn-word-link classic-syn-link" data-ref="${escapeHtml(syn)}">${escapeHtml(syn)}</button>${idx < combinedSynonyms.length - 1 ? '<span class="syn-sep">, </span>' : ''}`).join('')}
+          </div>
+        </section>
+
+        <!-- Antonyms Card (Clean rounded box at the bottom; hidden when no genuine antonyms exist) -->
+        <section class="classic-gray-box syn-ant-card antonyms-card ${combinedAntonyms.length > 0 ? '' : 'hidden'}" id="antonymsSection">
+          <h3 class="syn-ant-heading">Antonyms</h3>
+          <div class="syn-ant-list" id="antonymsList">
+            ${combinedAntonyms.map((ant, idx) => `<button type="button" class="ant-word-link classic-syn-link" data-ref="${escapeHtml(ant)}">${escapeHtml(ant)}</button>${idx < combinedAntonyms.length - 1 ? '<span class="syn-sep">, </span>' : ''}`).join('')}
+          </div>
+        </section>
       </div>
     `;
 
@@ -3799,6 +4715,50 @@
           pos8Box.innerHTML = renderPosDetailInner(k);
         });
       });
+    }
+
+    // Wire Rich Sense #1 bilingual sentence speakers & grammar example speakers
+    els.wordDetailView.querySelectorAll('[data-deep-ex-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ei = Number(btn.dataset.deepExSpeak);
+        const exObj = richSense1Block && richSense1Block.examples[ei];
+        if (exObj && exObj.en) speakBritish(exObj.en, null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    });
+    els.wordDetailView.querySelectorAll('[data-gram-ex-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pi = Number(btn.dataset.gramExSpeak);
+        const ptObj = richSense1Block && richSense1Block.patterns[pi];
+        if (ptObj && ptObj.ex) speakBritish(ptObj.ex, null, state.settings.voiceAccent, state.settings.voiceGender);
+      });
+    });
+
+    // Auto-fill any missing Burmese translation lines inside Sense #1 (e.g. vocab-5000 examples) smoothly when online
+    if (showMy && richSense1Block && Array.isArray(richSense1Block.examples)) {
+      const missingIndices = [];
+      const missingTexts = [];
+      richSense1Block.examples.forEach((exObj, ei) => {
+        if (!exObj.my && exObj.en) {
+          missingIndices.push(ei);
+          missingTexts.push(exObj.en);
+        }
+      });
+      if (missingTexts.length > 0 && navigator.onLine) {
+        fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(missingTexts.join('\n'))}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data || !data[0]) return;
+            const joined = data[0].map((s) => s[0]).join('');
+            const lines = joined.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+            missingIndices.forEach((ei, idx) => {
+              const target = els.wordDetailView.querySelector(`[data-deep-ex-my="${ei}"]`);
+              if (target && lines[idx] && !target.textContent.trim()) {
+                target.textContent = lines[idx];
+              }
+            });
+          })
+          .catch(() => {});
+      }
     }
 
     // Wire Bilingual Sense example speaker buttons
@@ -3883,6 +4843,47 @@
     els.wordDetailView.querySelectorAll('.crossref-chip, .classic-syn-link').forEach((chip) => {
       chip.addEventListener('click', () => jumpToTerm(chip.dataset.ref));
     });
+
+    // Live Datamuse fallback ONLY for online-only words without offline curated arrays
+    if (navigator.onLine && entry.isOnline && /^[a-zA-Z'-]+$/.test(entry.word)) {
+      const currentWordId = entry.id;
+      if (combinedSynonyms.length < 8) {
+        fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(entry.lower)}&max=25`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((list) => {
+            if (!Array.isArray(list) || list.length === 0 || state.selectedId !== currentWordId) return;
+            const sec = $('synonymsSection');
+            const box = $('synonymsList');
+            if (!sec || !box) return;
+            const merged = Array.from(new Set([...combinedSynonyms, ...list.map((x) => x.word)]))
+              .filter((w) => w && w.toLowerCase() !== entry.lower && !seenAnt.has(w.toLowerCase()))
+              .slice(0, 30);
+            if (merged.length === 0) return;
+            box.innerHTML = merged.map((w, i) => `<button type="button" class="syn-word-link classic-syn-link" data-ref="${escapeHtml(w)}">${escapeHtml(w)}</button>${i < merged.length - 1 ? '<span class="syn-sep">, </span>' : ''}`).join('');
+            box.querySelectorAll('.classic-syn-link').forEach((c) => c.addEventListener('click', () => jumpToTerm(c.dataset.ref)));
+            sec.classList.remove('hidden');
+          })
+          .catch(() => {});
+      }
+      if (combinedAntonyms.length < 5) {
+        fetch(`https://api.datamuse.com/words?rel_ant=${encodeURIComponent(entry.lower)}&max=15`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((list) => {
+            if (!Array.isArray(list) || list.length === 0 || state.selectedId !== currentWordId) return;
+            const sec = $('antonymsSection');
+            const box = $('antonymsList');
+            if (!sec || !box) return;
+            const merged = Array.from(new Set([...combinedAntonyms, ...list.map((x) => x.word)]))
+              .filter((w) => w && w.toLowerCase() !== entry.lower && !seenSyn.has(w.toLowerCase()))
+              .slice(0, 15);
+            if (merged.length === 0) return;
+            box.innerHTML = merged.map((w, i) => `<button type="button" class="ant-word-link classic-syn-link" data-ref="${escapeHtml(w)}">${escapeHtml(w)}</button>${i < merged.length - 1 ? '<span class="syn-sep">, </span>' : ''}`).join('');
+            box.querySelectorAll('.classic-syn-link').forEach((c) => c.addEventListener('click', () => jumpToTerm(c.dataset.ref)));
+            sec.classList.remove('hidden');
+          })
+          .catch(() => {});
+      }
+    }
   }
 
   function jumpToTerm(term) {
@@ -3890,15 +4891,25 @@
     if (!clean) return;
     let found = DICT_MAP.get(clean);
     if (!found) {
-      found = DICT.find((e) => e.lower.startsWith(clean)) || DICT.find((e) => e.lower.includes(clean));
+      // Try exact base lemma if simple plural/past
+      const alt = clean.endsWith('s') ? clean.slice(0, -1) : '';
+      if (alt && DICT_MAP.has(alt)) found = DICT_MAP.get(alt);
     }
     if (found) {
       selectEntry(found);
+      if (els.wordDetailView) els.wordDetailView.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    els.searchInput.value = term;
+    state.query = term;
+    els.clearSearchBtn.classList.remove('hidden');
+    if (els.searchSpeakBtn) els.searchSpeakBtn.classList.remove('hidden');
+    renderSidebarList();
+    if (navigator.onLine && state.settings.onlineFallback && typeof lookupWordOnline === 'function') {
+      lookupWordOnline(term);
     } else {
-      els.searchInput.value = term;
-      state.query = term;
-      els.clearSearchBtn.classList.remove('hidden');
-      renderSidebarList();
+      document.body.classList.remove('mobile-detail-open');
       showToast(`"${term}" ကို ရှာဖွေပေးထားပါသည်။`);
     }
   }

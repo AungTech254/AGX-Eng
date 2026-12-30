@@ -1928,28 +1928,128 @@ html, body {
   color: var(--text-secondary);
 }
 
-.sense1-deep-box {
+.sense1-study-pack {
   margin-top: 10px;
-  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sense1-study-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sense1-bilingual-row {
+  padding: 11px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-row-alt, #f3f7fc);
+  border-radius: 0 11px 11px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sense1-bilingual-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sense1-en-line {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: calc(14.6px * var(--reading-scale));
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.sense1-en-tag {
+  color: var(--accent);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.sense1-my-line {
+  margin: 6px 0 0;
+  font-family: var(--font-myanmar), var(--font-ui);
+  font-size: calc(14.1px * var(--reading-scale));
+  line-height: 1.85;
+  color: var(--text-secondary);
+}
+
+.sense1-my-line:empty {
+  display: none;
+}
+
+.sense1-grammar-box {
+  padding: 13px 14px;
   border-radius: 12px;
   background: var(--bg-myanmar-card);
-  border: 1px solid var(--border-myanmar-card);
+  border: 1.5px solid var(--border-myanmar-card);
 }
 
-.sense1-deep-title {
+.sense1-grammar-head {
   font-family: var(--font-myanmar), var(--font-ui);
-  font-size: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.sense1-grammar-note {
+  margin: 0 0 10px;
+  font-family: var(--font-myanmar), var(--font-ui);
+  font-size: calc(14.4px * var(--reading-scale));
+  line-height: 1.8;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.sense1-grammar-subhead {
+  font-family: var(--font-myanmar), var(--font-ui);
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+
+.sense1-pattern-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sense1-pattern-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.sense1-pattern-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sense1-pattern-formula {
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 700;
   color: var(--accent);
-  margin-bottom: 6px;
-  letter-spacing: 0.01em;
 }
 
-.sense1-deep-text {
-  margin: 0;
-  font-family: var(--font-myanmar), var(--font-ui);
-  font-size: calc(14.2px * var(--reading-scale));
-  line-height: 1.92;
+.sense1-pattern-ex {
+  font-family: var(--font-ui);
+  font-size: calc(14px * var(--reading-scale));
   color: var(--text-primary);
 }
 
@@ -2083,6 +2183,71 @@ html, body {
 .classic-syn-link:hover {
   color: var(--accent);
   text-decoration: underline;
+}
+
+.syn-ant-card {
+  margin-top: 6px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.syn-ant-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 16.5px;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+}
+
+.syn-ant-list {
+  margin: 0;
+  font-size: calc(15px * var(--reading-scale));
+  line-height: 1.85;
+  color: var(--text-primary);
+  word-wrap: break-word;
+}
+
+.syn-word-link,
+.ant-word-link {
+  display: inline;
+  background: transparent;
+  border: none;
+  padding: 2px 3px;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  color: var(--text-primary);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.syn-word-link:hover,
+.syn-word-link:active {
+  background: var(--bg-accent-soft);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ant-word-link:hover,
+.ant-word-link:active {
+  background: var(--danger-soft);
+  color: var(--danger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.syn-sep {
+  color: var(--text-muted);
+  margin-right: 3px;
+  user-select: none;
 }
 
 @media (max-width: 768px) {

@@ -25,7 +25,7 @@ $wwwDir = Join-Path $projMain 'assets\www'
 
 # 1. Sync latest web app files into assets/www
 New-Item -ItemType Directory -Path "$wwwDir\icons" -Force | Out-Null
-foreach ($f in @('index.html', 'styles.css', 'app.js', 'dictionary-data.js', 'vocab-5000.js', 'manifest.json')) {
+foreach ($f in @('index.html', 'styles.css', 'app.js', 'dictionary-data.js', 'vocab-5000.js', 'vocab-3000.js', 'manifest.json')) {
     Copy-Item (Join-Path $root $f) (Join-Path $wwwDir $f) -Force
 }
 Copy-Item (Join-Path $root 'icons\*') (Join-Path $wwwDir 'icons\') -Force
@@ -63,8 +63,8 @@ $unsignedApk = Join-Path $buildDir 'unsigned.apk'
     --java $genJava `
     --min-sdk-version 23 `
     --target-sdk-version 34 `
-    --version-code 20 `
-    --version-name "2.0.2" `
+    --version-code 29 `
+    --version-name "3.1.0" `
     --auto-add-overlay `
     $resZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
