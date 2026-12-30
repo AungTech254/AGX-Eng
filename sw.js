@@ -1,5 +1,5 @@
-/* AGX English- Myanmar Dictionary — Offline Service Worker (iPhone & Android) */
-const CACHE_NAME = 'agx-dict-v310';
+/* AGX English- Myanmar Dictionary — Offline Service Worker (iPhone Safari & Android) */
+const CACHE_NAME = 'agx-dict-v311';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,9 +31,8 @@ self.addEventListener('activate', (event) => {
       Promise.all(
         keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -44,8 +43,33 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin app assets (leave online dictionary/translate APIs network-only)
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for HTML, app.js, and styles.css so iPhone Safari & Home Screen Apps always receive updates immediately!
+  const isAppShell =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/app.js') ||
+    url.pathname.endsWith('/styles.css') ||
+    url.pathname.endsWith('/manifest.json');
+
+  if (isAppShell) {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.status === 200) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first (with ignoreSearch) for large offline dictionary bundles & icons (refreshed cleanly on every new CACHE_NAME)
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((resp) => {
         if (resp && resp.status === 200) {

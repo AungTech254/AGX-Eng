@@ -3048,7 +3048,17 @@
   function initPwaAndAndroidFeatures() {
     // Register offline Service Worker when served over HTTP/HTTPS (works on both iPhone Safari & Android Chrome!)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !swReloading) {
+          swReloading = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch (_) {} })
+        .catch(() => {});
     }
 
     // Show interactive Install button & banner on iPhone/iPad (iOS Safari) when not yet installed
