@@ -3211,12 +3211,67 @@
         ? rawEx.filter(Boolean)
         : (typeof rawEx === 'string' && rawEx.trim() ? rawEx.split(';;').map((x) => x.trim()).filter(Boolean) : []);
 
-      // Gather ALL Burmese meanings, definitions, translations, keywords, curated & multi-POS texts for full Reverse Myanmar Search!
+      // Gather ALL Burmese meanings, definitions, translations, keywords, learner senses, phrasal verbs/idioms & multi-POS texts for full Reverse Myanmar Search!
       const cp = CURATED_MYANMAR_PROFILES[lower];
       const mp = MULTI_POS_MAP[lower];
       const pp = PREPOSITION_QUICK_MAP[lower];
+      const qsMyParts = Array.isArray(item.qs) ? item.qs.map((q) => (q && q.my) || '').filter(Boolean) : [];
+      const ldMyParts = [];
+      if (Array.isArray(item.ld)) {
+        item.ld.forEach((s) => {
+          if (!s) return;
+          if (s.my) ldMyParts.push(s.my);
+          if (Array.isArray(s.ex)) {
+            s.ex.forEach((x) => { if (x && typeof x === 'object' && x.my) ldMyParts.push(x.my); });
+          }
+          if (Array.isArray(s.subs)) {
+            s.subs.forEach((sub) => {
+              if (!sub) return;
+              if (sub.my) ldMyParts.push(sub.my);
+              if (Array.isArray(sub.ex)) {
+                sub.ex.forEach((x) => { if (x && typeof x === 'object' && x.my) ldMyParts.push(x.my); });
+              }
+            });
+          }
+        });
+      }
+      const drvMyParts = [];
+      if (Array.isArray(item.drv)) {
+        item.drv.forEach((dObj) => {
+          if (!dObj) return;
+          if (dObj.my) drvMyParts.push(dObj.my);
+          if (Array.isArray(dObj.ex)) {
+            dObj.ex.forEach((x) => { if (x && typeof x === 'object' && x.my) drvMyParts.push(x.my); });
+          }
+          if (Array.isArray(dObj.senses)) {
+            dObj.senses.forEach((ds) => {
+              if (!ds) return;
+              if (ds.my) drvMyParts.push(ds.my);
+              if (Array.isArray(ds.ex)) {
+                ds.ex.forEach((x) => { if (x && typeof x === 'object' && x.my) drvMyParts.push(x.my); });
+              }
+            });
+          }
+        });
+      }
+      const piMyParts = [];
+      if (Array.isArray(item.pi)) {
+        item.pi.forEach((piObj) => {
+          if (!piObj || !Array.isArray(piObj.senses)) return;
+          piObj.senses.forEach((ps) => {
+            if (!ps) return;
+            if (ps.my) piMyParts.push(ps.my);
+            if (Array.isArray(ps.ex)) {
+              ps.ex.forEach((x) => { if (x && typeof x === 'object' && x.my) piMyParts.push(x.my); });
+            }
+          });
+        });
+      }
+      const meMyParts = Array.isArray(item.me) ? item.me.map((mObj) => (mObj && mObj.my) || '').filter(Boolean) : [];
+
       const shortMyParts = [
         item.ms || item.myShort || '',
+        ...qsMyParts,
         item.kw || '',
         cp ? cp.shortMy : '',
         mp ? mp.map((x) => x.my).join('၊ ') : '',
@@ -3228,6 +3283,10 @@
       const fullMyParts = [
         ...shortMyParts,
         item.m || item.myanmar || '',
+        ...ldMyParts,
+        ...drvMyParts,
+        ...piMyParts,
+        ...meMyParts,
         ...exMyParts,
         cp ? cp.expandedMy : '',
         cp && Array.isArray(cp.senses) ? cp.senses.map((s) => `${s.my || ''} ${s.exampleMy || ''}`).join(' ') : '',
@@ -3250,11 +3309,18 @@
         homograph: item.h || item.homograph || '',
         pos: item.p || item.pos || '',
         phonetic: item.ipa || item.phonetic || '',
+        ipaShort: item.ipaShort || '',
         myShort: item.ms || item.myShort || '',
         related: item.r || item.related || '',
         definition: item.d || item.definition || '',
         myanmar: item.m || item.myanmar || '',
         rawSenses: Array.isArray(item.sn) ? item.sn : null,
+        inflections: item.inf || '',
+        quickSummary: Array.isArray(item.qs) ? item.qs : null,
+        learnerDefs: Array.isArray(item.ld) ? item.ld : null,
+        derivedWords: Array.isArray(item.drv) ? item.drv : null,
+        phrvIdm: Array.isArray(item.pi) ? item.pi : null,
+        morePatterns: Array.isArray(item.me) ? item.me : null,
         collocations: item.col || '',
         keywords: item.kw || '',
         synonyms: Array.isArray(item.syn) ? item.syn : (Array.isArray(item.synonyms) ? item.synonyms : []),
@@ -4423,11 +4489,265 @@
       return true;
     }).slice(0, 20);
 
-    const ipaDisplay = quickMy.ipa || entry.phonetic || '';
+    const ipaDisplay = entry.phonetic || quickMy.ipa || '';
+    const topIpaDisplay = entry.ipaShort || (ipaDisplay ? ipaDisplay.split(/\s*[;·]\s*/)[0].trim() : '');
 
-    const richSense1Block = (Array.isArray(quickMy.senses) && quickMy.senses.length > 0)
-      ? buildRichSense1Block(entry, quickMy, quickMy.senses[0])
-      : buildRichSense1Block(entry, quickMy, null);
+    // Format concise Burmese summary separated cleanly with "။ " (e.g., တင်ပြသည်။ တိုက်တွန်းသည်။ စိတ်ထဲတွင်ပေါ်လာသည်။)
+    const formatSummaryMy = (rawMy) => {
+      const s = String(rawMy || '').trim();
+      if (!s) return '';
+      if (s.includes('။')) return s;
+      const parts = s.split(/\s*[၊,]\s*/).map((x) => x.trim()).filter(Boolean);
+      if (parts.length <= 1) return s.endsWith('။') ? s : s + '။';
+      return parts.map((x) => (x.endsWith('။') ? x : x + '။')).join(' ');
+    };
+
+    // Helper: Myanmar numeral conversion (1 -> ၁။, 2 -> ၂။, 12 -> ၁၂။)
+    const MY_DIGITS = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+    const toMyNum = (n) => String(n).split('').map((ch) => (ch >= '0' && ch <= '9' ? MY_DIGITS[Number(ch)] : ch)).join('') + '။';
+
+    // Helper: format English example sentence with headword bold highlight & italic (ie ...) note
+    const formatLearnerEx = (txt, targetWord) => {
+      const highlighted = highlightExampleWord(txt || '', targetWord || entry.word);
+      return highlighted.replace(/\((ie\b[^)]*)\)/gi, '<span class="ld-ie-note">($1)</span>');
+    };
+
+    // Lightweight local cache for runtime auto-translated example sentences
+    const EX_MY_CACHE_KEY = 'agx_dict_ex_my_cache_v1';
+    let exMyCache = {};
+    try { exMyCache = JSON.parse(localStorage.getItem(EX_MY_CACHE_KEY) || '{}') || {}; } catch (_) { exMyCache = {}; }
+
+    // Collect audio targets & bilingual paired examples (English + Burmese directly underneath!)
+    const ldAudioQueue = [];
+    const autoTrTargets = [];
+    const renderCircleExamplesHtml = (exArr, targetWord) => {
+      if (!Array.isArray(exArr) || exArr.length === 0) return '';
+      const pairs = exArr.map((x) => {
+        if (typeof x === 'string') {
+          const en = x.trim();
+          return en ? { en, my: (exMyCache[en] || '').trim() } : null;
+        }
+        if (x && typeof x === 'object' && x.en) {
+          const en = String(x.en).trim();
+          const my = (x.my ? String(x.my).trim() : (exMyCache[en] || '').trim());
+          return en ? { en, my } : null;
+        }
+        return null;
+      }).filter(Boolean);
+      if (pairs.length === 0) return '';
+
+      return `
+        <div class="ld-ex-list">
+          ${pairs.map((pair) => {
+            const speakIdx = ldAudioQueue.length;
+            ldAudioQueue.push(pair.en);
+            let autoIdxAttr = '';
+            if (showMy && !pair.my) {
+              const tIdx = autoTrTargets.length;
+              autoTrTargets.push({ idx: tIdx, en: pair.en });
+              autoIdxAttr = ` data-auto-tr-idx="${tIdx}"`;
+            }
+            return `
+              <div class="ld-ex-row">
+                <div class="ld-ex-main">
+                  <p class="ld-ex-en"><span class="ld-circle-sep" aria-hidden="true">○</span> ${formatLearnerEx(pair.en, targetWord)}</p>
+                  ${showMy ? `<p class="ld-ex-my${pair.my ? '' : ' hidden'}"${autoIdxAttr}>${escapeHtml(pair.my)}</p>` : ''}
+                </div>
+                <button type="button" class="example-speak-btn ld-speak-btn" data-ld-speak="${speakIdx}" title="Listen to example">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    };
+
+    // 1. Quick Summary lines (prefer curated qs, else quickMy.posLines, else shortMy)
+    const quickSummaryLines = (Array.isArray(entry.quickSummary) && entry.quickSummary.length > 0)
+      ? entry.quickSummary
+      : ((Array.isArray(quickMy.posLines) && quickMy.posLines.length > 0)
+        ? quickMy.posLines
+        : (quickMy.shortMy ? [{ pos: quickMy.posShort, my: quickMy.shortMy }] : []));
+
+    const inflectionsText = (entry.inflections || '').trim();
+
+    // 2. Main Detailed Definitions HTML (Myanmar numerals ၁။, ၂။, ၃။ + (က)/(ခ) sub-patterns + ~ + italic labels + ○ examples)
+    const learnerDefsList = Array.isArray(entry.learnerDefs) && entry.learnerDefs.length > 0
+      ? entry.learnerDefs
+      : ((Array.isArray(quickMy.senses) && quickMy.senses.length > 0)
+        ? quickMy.senses.map((s, idx) => ({
+            n: idx + 1,
+            en: s.en || '',
+            my: s.my || '',
+            ex: s.example ? [s.example] : []
+          }))
+        : []);
+
+    const mainDetailedDefsHtml = learnerDefsList.length > 0 ? `
+      <section class="learner-main-defs">
+        <div class="learner-def-heading">
+          <strong class="ld-head-word">${escapeHtml(entry.word)}</strong>
+          ${ipaDisplay ? `<span class="ld-head-ipa">${escapeHtml(ipaDisplay)}</span>` : ''}
+          <em class="ld-head-pos">${escapeHtml(quickMy.posShort)}</em>
+          ${inflectionsText ? `<span class="ld-head-inf">(${escapeHtml(inflectionsText)})</span>` : ''}
+        </div>
+        <div class="ld-sense-list">
+          ${learnerDefsList.map((s, idx) => {
+            const myNum = toMyNum(s.n || (idx + 1));
+            const hasSubs = Array.isArray(s.subs) && s.subs.length > 0;
+            return `
+              <div class="ld-sense-item">
+                <div class="ld-sense-head">
+                  <span class="ld-my-num">${myNum}</span>
+                  <div class="ld-sense-body">
+                    ${!hasSubs ? `
+                      <div class="ld-sense-meta">
+                        ${s.pat ? `<span class="ld-pattern">${escapeHtml(s.pat)}</span>` : ''}
+                        ${s.lbl ? `<em class="ld-label">${escapeHtml(s.lbl)}</em>` : ''}
+                        ${showMy && s.my ? `<span class="ld-my-meaning">${escapeHtml(s.my)}</span>` : ''}
+                      </div>
+                      ${showEn && s.en ? `<p class="ld-en-gloss">${escapeHtml(s.en)}</p>` : ''}
+                      ${renderCircleExamplesHtml(s.ex)}
+                    ` : `
+                      ${(s.pat || s.lbl || s.my) ? `
+                        <div class="ld-sense-meta">
+                          ${s.pat ? `<span class="ld-pattern">${escapeHtml(s.pat)}</span>` : ''}
+                          ${s.lbl ? `<em class="ld-label">${escapeHtml(s.lbl)}</em>` : ''}
+                          ${showMy && s.my ? `<span class="ld-my-meaning">${escapeHtml(s.my)}</span>` : ''}
+                        </div>
+                      ` : ''}
+                      <div class="ld-sub-list">
+                        ${s.subs.map((sub) => `
+                          <div class="ld-sub-row">
+                            <div class="ld-sense-meta">
+                              ${sub.k ? `<span class="ld-sub-k">(${escapeHtml(sub.k)})</span>` : ''}
+                              ${sub.pat ? `<span class="ld-pattern">${escapeHtml(sub.pat)}</span>` : ''}
+                              ${sub.lbl ? `<em class="ld-label">${escapeHtml(sub.lbl)}</em>` : ''}
+                              ${showMy && sub.my ? `<span class="ld-my-meaning">${escapeHtml(sub.my)}</span>` : ''}
+                            </div>
+                            ${showEn && sub.en ? `<p class="ld-en-gloss">${escapeHtml(sub.en)}</p>` : ''}
+                            ${renderCircleExamplesHtml(sub.ex)}
+                          </div>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : `
+      <!-- Standard Bilingual Entry Fallback -->
+      ${showEn ? `
+        <div class="classic-en-sub" style="border-top:none;padding-top:0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent);">English Explanation</strong>
+            <div class="card-mini-actions">
+              <button type="button" class="mini-action-btn" id="speakEnUkBtn">🔊 UK</button>
+              <button type="button" class="mini-action-btn" id="speakEnUsBtn">🔊 USA</button>
+              <button type="button" class="mini-action-btn" id="copyEnBtn">Copy</button>
+            </div>
+          </div>
+          ${enHtml}
+        </div>
+      ` : ''}
+      ${showMy ? `<div class="classic-def-text">${formatMyanmarDefinition(quickMy.expandedMy || entry.myanmar)}</div>` : ''}
+    `;
+
+    // 3. Derived Words, Phrasal Verbs ([PHRV]) & Idioms ([IDM]) Section with Square Marker ❏
+    const derivedList = Array.isArray(entry.derivedWords) ? entry.derivedWords.filter((x) => x && x.w) : [];
+    const phrvIdmList = Array.isArray(entry.phrvIdm) ? entry.phrvIdm.filter((x) => x && x.t) : [];
+    const hasDrvOrPi = derivedList.length > 0 || phrvIdmList.length > 0;
+    const phrvIdmEyebrow = (derivedList.length > 0 && phrvIdmList.length > 0)
+      ? 'Derived Words, Phrasal Verbs & Idioms'
+      : (derivedList.length > 0 ? 'Derived Words' : 'Phrasal Verbs & Idioms');
+
+    const phrvIdmHtml = hasDrvOrPi ? `
+      <section class="learner-phrv-idm-section" id="phrvIdmSection">
+        <div class="pi-section-eyebrow">${phrvIdmEyebrow}</div>
+        ${derivedList.map((dObj, dIdx) => {
+          const dSenses = Array.isArray(dObj.senses) && dObj.senses.length > 0 ? dObj.senses : null;
+          const dMulti = dSenses && dSenses.length > 1;
+          return `
+            <div class="pi-item drv-item" id="drv-${dIdx}">
+              <div class="pi-head">
+                <span class="pi-square" aria-hidden="true">❏</span>
+                <button type="button" class="drv-link-btn classic-syn-link" data-ref="${escapeHtml(dObj.w)}">${escapeHtml(dObj.w)}</button>
+                ${dObj.ipa ? `<span class="drv-ipa">${escapeHtml(dObj.ipa)}</span>` : ''}
+                ${dObj.p ? `<em class="drv-pos">${escapeHtml(dObj.p)}</em>` : ''}
+                ${dObj.lbl ? `<em class="ld-label">${escapeHtml(dObj.lbl)}</em>` : ''}
+                ${(!dSenses && showMy && dObj.my) ? `<span class="ld-my-meaning">${escapeHtml(dObj.my)}</span>` : ''}
+              </div>
+              ${dSenses ? `
+                <div class="pi-senses">
+                  ${dSenses.map((ds, dsIdx) => `
+                    <div class="pi-sense-row">
+                      <div class="ld-sense-meta">
+                        ${dMulti ? `<span class="ld-my-num pi-num">${toMyNum(dsIdx + 1)}</span>` : ''}
+                        ${ds.pat ? `<span class="ld-pattern">${escapeHtml(ds.pat)}</span>` : ''}
+                        ${ds.lbl ? `<em class="ld-label">${escapeHtml(ds.lbl)}</em>` : ''}
+                        ${showMy && ds.my ? `<span class="ld-my-meaning">${escapeHtml(ds.my)}</span>` : ''}
+                      </div>
+                      ${renderCircleExamplesHtml(ds.ex, dObj.w)}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : (Array.isArray(dObj.ex) && dObj.ex.length > 0 ? `<div class="pi-senses">${renderCircleExamplesHtml(dObj.ex, dObj.w)}</div>` : '')}
+            </div>
+          `;
+        }).join('')}
+        ${phrvIdmList.map((piObj, piIdx) => {
+          const isPhrv = String(piObj.tag || '').toUpperCase() === 'PHRV';
+          const tagLabel = isPhrv ? 'PHRV' : 'IDM';
+          const sensesArr = Array.isArray(piObj.senses) ? piObj.senses : [];
+          const multiSense = sensesArr.length > 1;
+          const slug = String(piObj.t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          return `
+            <div class="pi-item" data-pi-slug="${escapeHtml(slug)}" id="pi-${piIdx}">
+              <div class="pi-head">
+                <span class="pi-square" aria-hidden="true">❏</span>
+                <button type="button" class="drv-link-btn pi-title-btn classic-syn-link" data-ref="${escapeHtml(piObj.t)}">${escapeHtml(piObj.t)}</button>
+                <span class="pi-badge ${isPhrv ? 'pi-badge-phrv' : 'pi-badge-idm'}">[${tagLabel}]</span>
+                ${piObj.lbl ? `<em class="ld-label">${escapeHtml(piObj.lbl)}</em>` : ''}
+                ${piObj.xref ? `<button type="button" class="pi-xref-btn" data-pi-xref="${escapeHtml(piObj.xref)}">${escapeHtml(piObj.xref)}</button>` : ''}
+              </div>
+              <div class="pi-senses">
+                ${sensesArr.map((ps, psIdx) => `
+                  <div class="pi-sense-row" data-pi-sense="${psIdx + 1}">
+                    <div class="ld-sense-meta">
+                      ${multiSense ? `<span class="ld-my-num pi-num">${toMyNum(psIdx + 1)}</span>` : ''}
+                      ${ps.lbl ? `<em class="ld-label">${escapeHtml(ps.lbl)}</em>` : ''}
+                      ${showMy && ps.my ? `<span class="ld-my-meaning">${escapeHtml(ps.my)}</span>` : ''}
+                      ${ps.xref ? `<button type="button" class="pi-xref-btn" data-pi-xref="${escapeHtml(ps.xref)}">${escapeHtml(ps.xref)}</button>` : ''}
+                    </div>
+                    ${renderCircleExamplesHtml(ps.ex, entry.word)}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </section>
+    ` : '';
+
+    // 4. More Examples Pattern Section (bracketed pattern labels in bullet points: • [pattern] : example)
+    const moreExampleItems = (Array.isArray(entry.morePatterns) && entry.morePatterns.length > 0)
+      ? entry.morePatterns.map((mObj) => ({
+          pattern: (mObj.p || '').trim(),
+          en: (mObj.ex || mObj.en || '').trim(),
+          my: (mObj.my || '').trim()
+        })).filter((x) => x.en)
+      : quickMy.sentences.map((sObj) => ({
+          pattern: `[${entry.word} in context]`,
+          en: (sObj.en || '').trim(),
+          my: (sObj.my || '').trim()
+        })).filter((x) => x.en);
 
     els.wordDetailView.innerHTML = `
       <!-- Clean Classic Blue Detail Action Bar (< Search | ★ | 🔊 | Share) -->
@@ -4467,21 +4787,19 @@
       <div class="classic-entry-body">
         ${didYouMeanHtml}
 
-        <!-- Line 1 (TOP): English Headword + UK/US Phonetics + italic POS -->
+        <!-- 1. Header & Quick Summary Block (Line 1: Headword + main IPA; Line 2: (pos) concise Burmese separated by "။") -->
         <div class="classic-headword-line">
           <span class="classic-hw">${escapeHtml(entry.word)}${entry.homograph ? `<sup>${escapeHtml(entry.homograph)}</sup>` : ''}</span>
-          ${ipaDisplay ? `<span class="classic-ipa">${escapeHtml(ipaDisplay)}</span>` : ''}
-          <span class="classic-pos-italic">${escapeHtml(quickMy.posShort)}</span>
+          ${topIpaDisplay ? `<span class="classic-ipa">${escapeHtml(topIpaDisplay)}</span>` : ''}
         </div>
 
-        <!-- Line 2 (BELOW): Lowercase Multi-POS Myanmar Meanings (shows 1, 2, or 3 POS lines cleanly!) -->
-        ${Array.isArray(quickMy.posLines) && quickMy.posLines.length > 0 ? `
-          <div class="classic-pos-lines">
-            ${quickMy.posLines.map((pl) => `
-              <p class="classic-top-my"><span class="classic-pos-tag">(${escapeHtml(pl.pos)})</span> ${escapeHtml(pl.my)}</p>
+        ${(quickSummaryLines.length > 0 || inflectionsText) ? `
+          <div class="learner-quick-summary">
+            ${quickSummaryLines.map((pl) => `
+              <p class="classic-top-my"><span class="classic-pos-tag">(${escapeHtml(pl.pos)})</span> ${escapeHtml(formatSummaryMy(pl.my))}</p>
             `).join('')}
           </div>
-        ` : (quickMy.shortMy ? `<p class="classic-top-my"><span class="classic-pos-tag">(${escapeHtml(quickMy.posShort)})</span> ${escapeHtml(quickMy.shortMy)}</p>` : '')}
+        ` : ''}
 
         <!-- Clean Compact UK / USA Pronunciation Pills -->
         <div class="classic-voice-row">
@@ -4501,100 +4819,15 @@
           </button>
         </div>
 
-        <!-- Bilingual Senses (Up to #3 Numbered Meanings + Rich 6 Bilingual Sentences & Grammar Box in #1!) -->
-        ${Array.isArray(quickMy.senses) && quickMy.senses.length > 0 ? `
-          <div class="classic-senses-list">
-            ${quickMy.senses.slice(0, 3).map((s, idx) => `
-              <div class="classic-sense-item">
-                ${showEn && s.en ? `
-                  <div class="classic-sense-en-row">
-                    <span class="sense-num">${idx + 1}</span>
-                    <span class="classic-sense-en">${escapeHtml(s.en)}</span>
-                  </div>
-                ` : ''}
-                ${showMy && s.my ? `<p class="classic-sense-my">${showEn && s.en ? '' : `<span class="sense-num">${idx + 1}</span>`}${escapeHtml(s.my)}</p>` : ''}
-                ${idx === 0 && richSense1Block ? `
-                  <div class="sense1-study-pack">
-                    <div class="sense1-study-list">
-                      ${richSense1Block.examples.map((exObj, ei) => `
-                        <div class="sense1-bilingual-row">
-                          <div class="sense1-bilingual-text">
-                            <p class="sense1-en-line">${highlightExampleWord(exObj.en, entry.word)}</p>
-                            ${showMy ? `<p class="sense1-my-line" data-deep-ex-my="${ei}">${escapeHtml(exObj.my || '')}</p>` : ''}
-                          </div>
-                          <button type="button" class="example-speak-btn" data-deep-ex-speak="${ei}" title="Listen to sentence">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                            </svg>
-                          </button>
-                        </div>
-                      `).join('')}
-                    </div>
+        <!-- 2. Main Detailed Definitions Section -->
+        ${mainDetailedDefsHtml}
 
-                    <div class="sense1-grammar-box">
-                      <div class="sense1-grammar-head">မှတ်သားရန် Grammar</div>
-                      <p class="sense1-grammar-note">${escapeHtml(richSense1Block.grammarNote)}</p>
-                      <div class="sense1-grammar-subhead">အသုံးပြုပုံ ဥပမာ</div>
-                      <div class="sense1-pattern-list">
-                        ${richSense1Block.patterns.map((pt, pi) => `
-                          <div class="sense1-pattern-row">
-                            <div class="sense1-pattern-main">
-                              <span class="sense1-pattern-formula">${escapeHtml(pt.formula)}</span>
-                              <span class="sense1-pattern-ex">${highlightExampleWord(pt.ex, entry.word)}</span>
-                            </div>
-                            <button type="button" class="example-speak-btn" data-gram-ex-speak="${pi}" title="Listen to grammar example">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                              </svg>
-                            </button>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </div>
-                  </div>
-                ` : (s.example ? `
-                  <div class="classic-sense-ex-box">
-                    <div class="classic-sense-ex-text">
-                      <p class="classic-sense-ex-en">${highlightExampleWord(s.example, entry.word)}</p>
-                      ${showMy && s.exampleMy ? `<p class="classic-sense-ex-my">${escapeHtml(s.exampleMy)}</p>` : ''}
-                      ${s.phrases ? `<p class="classic-sense-phrases">${escapeHtml(s.phrases)}</p>` : ''}
-                    </div>
-                    <button type="button" class="example-speak-btn" data-sense-speak="${idx}" title="Listen to example sentence">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                      </svg>
-                    </button>
-                  </div>
-                ` : '')}
-              </div>
-            `).join('')}
-          </div>
-        ` : `
-          <!-- Standard Bilingual Entry: English Explanation + Myanmar Explanation -->
-          ${showEn ? `
-            <div class="classic-en-sub" style="border-top:none;padding-top:0;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent);">English Explanation</strong>
-                <div class="card-mini-actions">
-                  <button type="button" class="mini-action-btn" id="speakEnUkBtn">🔊 UK</button>
-                  <button type="button" class="mini-action-btn" id="speakEnUsBtn">🔊 USA</button>
-                  <button type="button" class="mini-action-btn" id="copyEnBtn">Copy</button>
-                </div>
-              </div>
-              ${enHtml}
-            </div>
-          ` : ''}
-          ${showMy ? `
-            <div class="classic-def-text">${formatMyanmarDefinition(quickMy.expandedMy || entry.myanmar)}</div>
-          ` : ''}
-        `}
+        <!-- 3. Phrasal Verbs & Idioms Section (❏ [PHRV] / [IDM]) -->
+        ${phrvIdmHtml}
 
-        <!-- Soft Gray Rounded Box: More Examples (4-5 bilingual sentences with speaker!) -->
-        ${quickMy.sentences.length > 0 ? `
-          <section class="classic-gray-box">
+        <!-- 4. More Examples Pattern Section (• [pattern] : example) -->
+        ${moreExampleItems.length > 0 ? `
+          <section class="classic-gray-box more-examples-box">
             <h3 class="classic-box-heading">
               <span>More Examples</span>
               <span style="display:flex;gap:6px;">
@@ -4603,11 +4836,13 @@
               </span>
             </h3>
             <ul class="classic-bullet-list" id="myQuickExList">
-              ${quickMy.sentences.map((sObj, si) => `
+              ${moreExampleItems.map((mObj, si) => `
                 <li class="classic-bullet-item">
                   <div class="classic-bullet-text">
-                    <div><span class="classic-bullet-dot">&bull;</span>${highlightExampleWord(sObj.en, entry.word)}</div>
-                    <div class="classic-bullet-my ${sObj.my ? '' : 'hidden'}" data-ex-my="${si}">${escapeHtml(sObj.my || '')}</div>
+                    <div>
+                      <span class="classic-bullet-dot">&bull;</span>${mObj.pattern ? `<span class="me-pattern-tag">${escapeHtml(mObj.pattern)}</span><span class="me-colon">:</span> ` : ''}${formatLearnerEx(mObj.en)}
+                    </div>
+                    <div class="classic-bullet-my ${mObj.my ? '' : 'hidden'}" data-ex-my="${si}">${escapeHtml(mObj.my || '')}</div>
                   </div>
                   <button type="button" class="example-speak-btn" data-ex-speak="${si}" title="Listen">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -4643,7 +4878,7 @@
           </div>
         ` : ''}
 
-        <!-- Synonyms Card (Clean rounded box with comma-separated clickable list) -->
+        <!-- 5. Synonyms Card (Clean rounded box with comma-separated clickable list) -->
         <section class="classic-gray-box syn-ant-card ${combinedSynonyms.length > 0 ? '' : 'hidden'}" id="synonymsSection">
           <h3 class="syn-ant-heading">Synonyms</h3>
           <div class="syn-ant-list" id="synonymsList">
@@ -4651,7 +4886,7 @@
           </div>
         </section>
 
-        <!-- Antonyms Card (Clean rounded box at the bottom; hidden when no genuine antonyms exist) -->
+        <!-- 6. Antonyms Card (Clean rounded box at the bottom; hidden when no genuine antonyms exist) -->
         <section class="classic-gray-box syn-ant-card antonyms-card ${combinedAntonyms.length > 0 ? '' : 'hidden'}" id="antonymsSection">
           <h3 class="syn-ant-heading">Antonyms</h3>
           <div class="syn-ant-list" id="antonymsList">
@@ -4727,56 +4962,74 @@
       });
     }
 
-    // Wire Rich Sense #1 bilingual sentence speakers & grammar example speakers
-    els.wordDetailView.querySelectorAll('[data-deep-ex-speak]').forEach((btn) => {
+    // Wire Learner Definition & Derived/Phrasal Verb/Idiom paired bilingual example speakers
+    els.wordDetailView.querySelectorAll('[data-ld-speak]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const ei = Number(btn.dataset.deepExSpeak);
-        const exObj = richSense1Block && richSense1Block.examples[ei];
-        if (exObj && exObj.en) speakBritish(exObj.en, null, state.settings.voiceAccent, state.settings.voiceGender);
-      });
-    });
-    els.wordDetailView.querySelectorAll('[data-gram-ex-speak]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pi = Number(btn.dataset.gramExSpeak);
-        const ptObj = richSense1Block && richSense1Block.patterns[pi];
-        if (ptObj && ptObj.ex) speakBritish(ptObj.ex, null, state.settings.voiceAccent, state.settings.voiceGender);
+        const idx = Number(btn.dataset.ldSpeak);
+        const txt = ldAudioQueue[idx];
+        if (txt) speakBritish(txt, null, state.settings.voiceAccent, state.settings.voiceGender);
       });
     });
 
-    // Auto-fill any missing Burmese translation lines inside Sense #1 (e.g. vocab-5000 examples) smoothly when online
-    if (showMy && richSense1Block && Array.isArray(richSense1Block.examples)) {
-      const missingIndices = [];
-      const missingTexts = [];
-      richSense1Block.examples.forEach((exObj, ei) => {
-        if (!exObj.my && exObj.en) {
-          missingIndices.push(ei);
-          missingTexts.push(exObj.en);
-        }
-      });
-      if (missingTexts.length > 0 && navigator.onLine) {
-        fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(missingTexts.join('\n'))}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (!data || !data[0]) return;
-            const joined = data[0].map((s) => s[0]).join('');
-            const lines = joined.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-            missingIndices.forEach((ei, idx) => {
-              const target = els.wordDetailView.querySelector(`[data-deep-ex-my="${ei}"]`);
-              if (target && lines[idx] && !target.textContent.trim()) {
-                target.textContent = lines[idx];
+    // Auto-fill natural Burmese translations for any remaining un-translated English example sentences when online & cache locally!
+    if (showMy && autoTrTargets.length > 0 && navigator.onLine) {
+      const targetWordId = entry.id;
+      const chunk = autoTrTargets.slice(0, 12);
+      const joined = chunk.map((t) => t.en).join('\n');
+      fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(joined)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data[0] || state.selectedId !== targetWordId) return;
+          const full = data[0].map((s) => s[0]).join('');
+          const lines = full.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+          let updatedCache = false;
+          chunk.forEach((t, i) => {
+            const tr = lines[i];
+            if (!tr) return;
+            const el = els.wordDetailView.querySelector(`[data-auto-tr-idx="${t.idx}"]`);
+            if (el) {
+              el.textContent = tr;
+              el.classList.remove('hidden');
+            }
+            exMyCache[t.en] = tr;
+            updatedCache = true;
+          });
+          if (updatedCache) {
+            try {
+              const keys = Object.keys(exMyCache);
+              if (keys.length > 1500) {
+                keys.slice(0, keys.length - 1200).forEach((k) => { delete exMyCache[k]; });
               }
-            });
-          })
-          .catch(() => {});
-      }
+              localStorage.setItem(EX_MY_CACHE_KEY, JSON.stringify(exMyCache));
+            } catch (_) {}
+          }
+        })
+        .catch(() => {});
     }
 
-    // Wire Bilingual Sense example speaker buttons
-    els.wordDetailView.querySelectorAll('[data-sense-speak]').forEach((btn) => {
+    // Wire Phrasal Verb / Idiom cross-references (= COME ON ၃, = COME ROUND (TO...))
+    const parseMyDigits = (str) => String(str || '').replace(/[၀-၉]/g, (ch) => String(ch.charCodeAt(0) - 0x1040));
+    els.wordDetailView.querySelectorAll('[data-pi-xref]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const si = Number(btn.dataset.senseSpeak);
-        const sObj = Array.isArray(quickMy.senses) ? quickMy.senses[si] : null;
-        if (sObj && sObj.example) speakBritish(sObj.example, null, state.settings.voiceAccent, state.settings.voiceGender);
+        const rawRef = parseMyDigits((btn.dataset.piXref || '').replace(/^=\s*/, '').trim());
+        if (!rawRef) return;
+        const senseMatch = rawRef.match(/\s+(\d+)\s*$/);
+        const targetSenseNum = senseMatch ? senseMatch[1] : '';
+        const phraseOnly = (senseMatch ? rawRef.slice(0, senseMatch.index) : rawRef).replace(/\([^)]*\)/g, '').trim();
+        const cleanSlug = phraseOnly.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const targetPi = cleanSlug
+          ? (els.wordDetailView.querySelector(`[data-pi-slug="${cleanSlug}"]`) || els.wordDetailView.querySelector(`[data-pi-slug^="${cleanSlug}"]`))
+          : null;
+        if (targetPi) {
+          const targetSenseEl = targetSenseNum ? targetPi.querySelector(`[data-pi-sense="${targetSenseNum}"]`) : null;
+          const scrollTarget = targetSenseEl || targetPi;
+          scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          scrollTarget.classList.add('pi-flash');
+          setTimeout(() => scrollTarget.classList.remove('pi-flash'), 1500);
+          return;
+        }
+        const firstWord = phraseOnly.split(/\s+/)[0];
+        if (firstWord) jumpToTerm(firstWord.toLowerCase());
       });
     });
 
@@ -4793,15 +5046,15 @@
     els.wordDetailView.querySelectorAll('[data-ex-speak]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.exSpeak);
-        const sObj = quickMy.sentences[idx];
-        if (sObj && sObj.en) speakBritish(sObj.en, null, state.settings.voiceAccent, state.settings.voiceGender);
+        const mObj = moreExampleItems[idx];
+        if (mObj && mObj.en) speakBritish(mObj.en, null, state.settings.voiceAccent, state.settings.voiceGender);
       });
     });
 
     const readAllExBtn = $('readAllExamplesBtn');
     if (readAllExBtn) {
       readAllExBtn.addEventListener('click', () => {
-        speakBritish(quickMy.sentences.map((s) => s.en).join(' '), null, state.settings.voiceAccent, state.settings.voiceGender);
+        speakBritish(moreExampleItems.map((s) => s.en).join(' '), null, state.settings.voiceAccent, state.settings.voiceGender);
       });
     }
 
@@ -4818,7 +5071,7 @@
         }
         trExBtn.textContent = 'Translating...';
         try {
-          const joined = quickMy.sentences.map((s) => s.en).join('\n');
+          const joined = moreExampleItems.map((s) => s.en).join('\n');
           const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=my&dt=t&q=${encodeURIComponent(joined)}`);
           if (!res.ok) throw new Error('net');
           const data = await res.json();

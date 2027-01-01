@@ -63,8 +63,8 @@ $unsignedApk = Join-Path $buildDir 'unsigned.apk'
     --java $genJava `
     --min-sdk-version 23 `
     --target-sdk-version 34 `
-    --version-code 29 `
-    --version-name "3.1.0" `
+    --version-code 32 `
+    --version-name "4.2.0" `
     --auto-add-overlay `
     $resZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }

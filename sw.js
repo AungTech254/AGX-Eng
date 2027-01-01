@@ -1,5 +1,5 @@
 /* AGX English- Myanmar Dictionary — Offline Service Worker (iPhone Safari & Android) */
-const CACHE_NAME = 'agx-dict-v311';
+const CACHE_NAME = 'agx-dict-v420';
 const CORE_ASSETS = [
   './',
   './index.html',

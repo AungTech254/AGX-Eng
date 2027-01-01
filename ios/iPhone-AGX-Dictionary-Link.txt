@@ -1,24 +1,28 @@
-🍎 AGX English-Myanmar Dictionary — iPhone / iPad (iOS) Link
-===========================================================
+🍎 AGX English-Myanmar Dictionary (v3.1.1) — iPhone / iPad (iOS) Download & Install Links
+=========================================================================================
 
-🔗 iPhone Safari ဖြင့် တိုက်ရိုက်ဖွင့်ရန် Link:
+🔗 ၁။ iPhone Safari ဖြင့် တိုက်ရိုက်ဖွင့်သုံးရန် (Web App):
 https://aungtech254.github.io/AGX-Eng/
 
-🔗 iPhone Install လမ်းညွှန် စာမျက်နှာ Link:
+🔗 ၂။ iPhone Download / Install လမ်းညွှန် စာမျက်နှာ:
 https://aungtech254.github.io/AGX-Eng/ios/ios-install.html
 
------------------------------------------------------------
+🔗 ၃။ 1-Tap iPhone Install Profile (.mobileconfig) တိုက်ရိုက်ဒေါင်းလုဒ် Link:
+https://aungtech254.github.io/AGX-Eng/ios/AGX-Dictionary-iPhone.mobileconfig
+
+-----------------------------------------------------------------------------------------
 📲 iPhone / iPad တွင် App အဖြစ် Install လုပ်နည်း (၂ နည်း)
------------------------------------------------------------
+-----------------------------------------------------------------------------------------
 
 နည်းလမ်း (၁) — Safari မှ Add to Home Screen (အလွယ်ဆုံး)
 1. အပေါ်က Link (https://aungtech254.github.io/AGX-Eng/) ကို iPhone ရဲ့ Safari Browser ဖြင့် ဖွင့်ပါ။
-   (Messenger / Viber ထဲက ဖွင့်ရင် ညာဘက်အောက်က Compass ပုံ 🧭 နှိပ်ပြီး "Open in Safari" ရွေးပါ။)
-2. Safari အောက်ခြေအလယ်ရှိ Share (⬆) ခလုတ်ကို နှိပ်ပါ။
-3. အောက်ဆွဲကြည့်ပြီး "Add to Home Screen" ကို နှိပ်ပါ။
-4. ညာဘက်အပေါ်မှ "Add" ကို နှိပ်လိုက်ရင် iPhone မျက်နှာပြင်ပေါ်မှာ AGX Dict App Icon ပေါ်လာပြီး Offline သုံးနိုင်ပါပြီ။
+   (Telegram / Messenger / Viber ထဲက ဖွင့်ရင် Compass ပုံ 🧭 နှိပ်ပြီး "Open in Safari" ရွေးပါ။)
+2. Safari အောက်ခြေရှိ Share (⬆) ခလုတ်ကို နှိပ်ပါ။
+   (Safari compact bar ဖြစ်ပါက ညာဘက် "..." သို့မဟုတ် "☰" ကို အရင်နှိပ်ပြီး Share ရွေးပါ။)
+3. "Add to Home Screen" ကို ရွေးပြီး ညာဘက်အပေါ်မှ "Add" ကို နှိပ်ပါ။
+4. iPhone မျက်နှာပြင်ပေါ်တွင် AGX Dict App Icon ပေါ်လာပြီး Offline အသုံးပြုနိုင်ပါပြီ။
 
 နည်းလမ်း (၂) — 1-Tap iPhone Profile (.mobileconfig) ဖြင့် Install လုပ်နည်း
-1. AGX-Dictionary-iPhone.mobileconfig ဖိုင်ကို iPhone သို့ ပို့ပြီး Safari ဖြင့် ဖွင့်ပါ → "Allow" နှိပ်ပါ။
+1. Safari ဖြင့် https://aungtech254.github.io/AGX-Eng/ios/AGX-Dictionary-iPhone.mobileconfig ကို ဖွင့်ပါ (သို့မဟုတ် AGX-Dictionary-iPhone.mobileconfig ဖိုင်ကို iPhone သို့ ပို့ပြီး ဖွင့်ပါ) → "Allow" နှိပ်ပါ။
 2. iPhone Settings → Profile Downloaded → Install ကို နှိပ်ပါ။
 3. iPhone Home Screen ပေါ်တွင် AGX Dict App Icon အလိုအလျောက် ပေါ်လာပါမည်။
